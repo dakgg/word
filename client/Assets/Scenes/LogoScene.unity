@@ -364,7 +364,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 58574517cba094df0b7e5410bdd0fc3a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_RootViewName: LogoPage@UI
+  m_RootViewName: LogoPage
 --- !u!4 &1798571933
 Transform:
   m_ObjectHideFlags: 0

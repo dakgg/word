@@ -1,3 +1,6 @@
 [submodule "docs/word_design"]
 	path = docs/word_design
 	url = https://github.com/dakgg/word_design.git
+[submodule "SheetLoader"]
+	path = SheetLoader
+	url = https://github.com/dakgg/SheetLoader.git
