@@ -7,36 +7,43 @@ using UnityEngine.AddressableAssets;
 public class TableTestContext
 {
     public bool Success { get; private set; } = true;
-    bool m_AddStackTrace;
-    private bool m_IncludeStringTest;
-    private bool m_IncludeNonStringTest;
-    TableData.IDebugId m_CurrentKey;
-    System.Text.StringBuilder m_Builder = new System.Text.StringBuilder();
-    List<IEnumerable<object>> m_Testables = new List<IEnumerable<object>>();
+    private bool _addStackTrace;
+    private bool _includeStringTest;
+    private bool _includeNonStringTest;
+    private TableData.IDebugId _currentKey;
+    private System.Text.StringBuilder _builder = new System.Text.StringBuilder();
+    private List<IEnumerable<object>> _testables = new List<IEnumerable<object>>();
 
     public TableTestContext(bool withStackTrace, bool withStringTest, bool withNonStringTest)
     {
-        m_AddStackTrace = withStackTrace;
-        m_IncludeStringTest = withStringTest;
-        m_IncludeNonStringTest = withNonStringTest;
+        _addStackTrace = withStackTrace;
+        _includeStringTest = withStringTest;
+        _includeNonStringTest = withNonStringTest;
     }
 
     public void Info(string comment)
     {
-        AppendBuilder($"{m_CurrentKey?.GetDebugId()} : {comment}");
+        AppendBuilder($"{_currentKey?.GetDebugId()} : {comment}");
     }
 
     public void AddLazyTestIfNeeded<TTable>(IEnumerable<TTable> testable) where TTable : class
     {
-        if (!typeof(TableData.ITestable).IsAssignableFrom(typeof(TTable))) return;
-        m_Testables.Add(testable);
+        if (!typeof(TableData.ITestable).IsAssignableFrom(typeof(TTable)))
+        {
+            return;
+        }
+
+        _testables.Add(testable);
     }
 
     public void AssertAsset(BundlePath bundlePath) => AssertAsset(bundlePath.Key);
 
     public void AssertAsset(string key)
     {
-        if (!m_IncludeNonStringTest) return;
+        if (!_includeNonStringTest)
+        {
+            return;
+        }
 #if !SERVER
         if (string.IsNullOrWhiteSpace(key))
         {
@@ -45,35 +52,56 @@ public class TableTestContext
         }
 
         var loc = Addressables.LoadResourceLocationsAsync(key);
-        try { AssertInternal(loc.WaitForCompletion().Count > 0, $"Asset {key} does not exist"); }
-        finally { Addressables.Release(loc); }
+        try
+        {
+            AssertInternal(loc.WaitForCompletion().Count > 0, $"Asset {key} does not exist");
+        }
+        finally
+        {
+            Addressables.Release(loc);
+        }
 #endif
     }
 
     public void AssertKey<TTable>(string key, TableData.TableDictionary<TTable> dict)
         where TTable : TableData.KeyBase<TTable>, new()
     {
-        if (!m_IncludeNonStringTest || string.IsNullOrWhiteSpace(key)) return;
+        if (!_includeNonStringTest || string.IsNullOrWhiteSpace(key))
+        {
+            return;
+        }
+
         AssertInternal(dict.TryGet(key, out _), $"{typeof(TTable).Name} - {key} does not exist");
     }
 
     public void AssertSubKey<TTable, TSubKey>(TSubKey key, TableData.TableDictionaryWithSubKey<TTable, TSubKey> dict)
         where TTable : TableData.KeyBase<TTable>, new()
     {
-        if (!m_IncludeNonStringTest) return;
+        if (!_includeNonStringTest)
+        {
+            return;
+        }
+
         AssertInternal(dict.SubDictionary.TryGetValue(key, out _), $"{typeof(TTable).Name} - {key}(Subkey) does not exist");
     }
 
     public void AssertKey<TTable>(int key, TableData.TableDictionary<TTable> dict)
         where TTable : TableData.KeyBase<TTable>, new()
     {
-        if (!m_IncludeNonStringTest || key == 0) return;
+        if (!_includeNonStringTest || key == 0)
+        {
+            return;
+        }
+
         AssertInternal(dict.TryGet(key, out _), $"{typeof(TTable).Name} - {key} does not exist");
     }
 
     public void AssertScene(string sceneNameOrPath)
     {
-        if (!m_IncludeNonStringTest) return;
+        if (!_includeNonStringTest)
+        {
+            return;
+        }
 #if !SERVER
         if (string.IsNullOrWhiteSpace(sceneNameOrPath))
         {
@@ -82,38 +110,60 @@ public class TableTestContext
         }
 
         var loc = Addressables.LoadResourceLocationsAsync(sceneNameOrPath);
-        try { AssertInternal(loc.WaitForCompletion().Count > 0, $"Scene {sceneNameOrPath} does not exist"); }
-        finally { Addressables.Release(loc); }
+        try
+        {
+            AssertInternal(loc.WaitForCompletion().Count > 0, $"Scene {sceneNameOrPath} does not exist");
+        }
+        finally
+        {
+            Addressables.Release(loc);
+        }
 #endif
     }
 
     public void Assert(bool condition, string comment)
     {
-        if (!m_IncludeNonStringTest) return;
+        if (!_includeNonStringTest)
+        {
+            return;
+        }
+
         AssertInternal(condition, comment);
     }
 
     private void AssertInternal(bool condition, string comment)
     {
-        if (condition) return;
+        if (condition)
+        {
+            return;
+        }
+
         AppendBuilder(comment);
         Success = false;
     }
 
     private void AppendBuilder(string comment)
     {
-        m_Builder.AppendLine($"{m_CurrentKey?.GetDebugId()} : {comment}");
-        if (!m_AddStackTrace) return;
+        _builder.AppendLine($"{_currentKey?.GetDebugId()} : {comment}");
+        if (!_addStackTrace)
+        {
+            return;
+        }
+
         var stackTrace = new System.Diagnostics.StackTrace(true);
-        m_Builder.AppendLine(
+        _builder.AppendLine(
             $" - {stackTrace.GetFrame(0)}\n{stackTrace.GetFrame(1)}\n{stackTrace.GetFrame(2)}\n{stackTrace.GetFrame(3)}\n{stackTrace.GetFrame(4)}\n");
     }
 
     private void AppendBuilder(string comment, Exception exception)
     {
-        m_Builder.AppendLine($"{m_CurrentKey?.GetDebugId()} : {comment}");
-        if (!m_AddStackTrace) return;
-        m_Builder.AppendLine($" - {exception.Message}:{exception.StackTrace}\n");
+        _builder.AppendLine($"{_currentKey?.GetDebugId()} : {comment}");
+        if (!_addStackTrace)
+        {
+            return;
+        }
+
+        _builder.AppendLine($" - {exception.Message}:{exception.StackTrace}\n");
     }
 
     public Func<string, bool> StringExists;
@@ -124,14 +174,20 @@ public class TableTestContext
 
     public void AssertStringTable(string sid, string message)
     {
-        if (!m_IncludeStringTest) return;
+        if (!_includeStringTest)
+        {
+            return;
+        }
 #if !SERVER
         AssertInternal(StringExists != null && StringExists(sid), message);
 #endif
     }
     public void AssertStringTable(string sid, string message, params object[] args)
     {
-        if (!m_IncludeStringTest) return;
+        if (!_includeStringTest)
+        {
+            return;
+        }
 #if !SERVER
         AssertInternal(StringFormatExists != null && StringFormatExists(sid, args), message);
 #endif
@@ -139,28 +195,28 @@ public class TableTestContext
 
     public void Fail(string comment)
     {
-        AppendBuilder($"{m_CurrentKey?.GetDebugId()} : {comment}");
+        AppendBuilder($"{_currentKey?.GetDebugId()} : {comment}");
         Success = false;
     }
 
     public void Fail(string comment, Exception exception)
     {
-        AppendBuilder($"{m_CurrentKey?.GetDebugId()} : {comment}", exception);
+        AppendBuilder($"{_currentKey?.GetDebugId()} : {comment}", exception);
         Success = false;
     }
 
     public override string ToString()
     {
-        return m_Builder.ToString();
+        return _builder.ToString();
     }
 
     public void DoLazyTest(TableData data)
     {
-        foreach (var enumerable in m_Testables)
+        foreach (var enumerable in _testables)
         {
             foreach (TableData.ITestable testable in enumerable)
             {
-                m_CurrentKey = testable as TableData.IDebugId;
+                _currentKey = testable as TableData.IDebugId;
                 testable.Test(data);
             }
         }
@@ -168,13 +224,13 @@ public class TableTestContext
 
     public void ForceSetDebugKey(string keyValue)
     {
-        m_CurrentKey = new ForceDebugKey(keyValue);
+        _currentKey = new ForceDebugKey(keyValue);
     }
 
     private class ForceDebugKey : TableData.IDebugId
     {
-        readonly string m_DebugKey;
-        public ForceDebugKey(string key) => m_DebugKey = key;
-        public string GetDebugId() => m_DebugKey;
+        private readonly string _debugKey;
+        public ForceDebugKey(string key) => _debugKey = key;
+        public string GetDebugId() => _debugKey;
     }
 }

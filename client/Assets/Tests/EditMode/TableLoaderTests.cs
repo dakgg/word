@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using NUnit.Framework;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using NUnit.Framework;
 using UnityEngine;
 
 public class TableLoaderTests
@@ -16,7 +16,7 @@ public class TableLoaderTests
         TableData.SetTableData(null);
     }
 
-    static TableData.Files Files(string name, string csv) => new TableData.Files
+    private static TableData.Files Files(string name, string csv) => new TableData.Files
     {
         Tables = new Dictionary<string, string> { [name] = csv }
     };
@@ -196,7 +196,10 @@ public class TableLoaderTests
             Assert.That(TableLoader.GetSupportedLanguages(dir), Is.EqualTo(new[] { "ko" }));
             Assert.Throws<ArgumentException>(() => TableLoader.LoadDirectory(dir, "../ko"));
         }
-        finally { Directory.Delete(dir, true); }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
     }
 
     [Test, Category("UnityOnly")]
@@ -204,31 +207,47 @@ public class TableLoaderTests
     {
         var common = new TextAsset("id,group\n1,1") { name = "base" };
         var localized = new TextAsset("id,question\n1,질문") { name = "base" };
-        try { Assert.That(TableLoader.Load(new[] { common }, new[] { localized }).Questions.Get(1).Question, Is.EqualTo("질문")); }
-        finally { UnityEngine.Object.DestroyImmediate(common); UnityEngine.Object.DestroyImmediate(localized); }
+        try
+        {
+            Assert.That(TableLoader.Load(new[] { common }, new[] { localized }).Questions.Get(1).Question, Is.EqualTo("질문"));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(common);
+            UnityEngine.Object.DestroyImmediate(localized);
+        }
     }
 
     public class SimpleRow : TableData.KeyBase<SimpleRow>
     {
-        [JsonProperty] public int Id;
-        [JsonProperty] public string Name;
+        [JsonProperty]
+        public int Id;
+        [JsonProperty]
+        public string Name;
         public override int GetId() => Id;
     }
 
     public class NamedRow : TableData.KeyBase<NamedRow>
     {
-        [JsonProperty] public int Id;
-        [JsonProperty] public string Sid;
+        [JsonProperty]
+        public int Id;
+        [JsonProperty]
+        public string Sid;
         public override int GetId() => Id;
         public override string GetStringId() => Sid;
     }
 
     public class SettingsRow : TableData.SettingBase<SettingsRow>
     {
-        [JsonProperty("speed")] public int Speed;
+        [JsonProperty("speed")]
+        public int Speed;
     }
 
-    public class DetailRow { [JsonProperty] public int Value; }
+    public class DetailRow
+    {
+        [JsonProperty]
+        public int Value;
+    }
 
     public class ReferenceRow : TableData.KeyBase<ReferenceRow>
     {
@@ -237,8 +256,10 @@ public class TableLoaderTests
             TypeInfo = new TableData.TypeInfo<ReferenceRow>();
             TypeInfo.AddMember<DetailRow>("Detail", "details", "DetailId", "Id");
         }
-        [JsonProperty] public int Id;
-        [JsonProperty] public DetailRow Detail;
+        [JsonProperty]
+        public int Id;
+        [JsonProperty]
+        public DetailRow Detail;
         public override int GetId() => Id;
     }
 
@@ -250,26 +271,47 @@ public class TableLoaderTests
             TypeInfo.AddSub<PlainRow>("plain");
             TypeInfo.AddSub<SpecialRow>("special", "details", "Ref", "Id");
         }
-        [JsonProperty] public int Id;
+        [JsonProperty]
+        public int Id;
         public override int GetId() => Id;
     }
-    public class PlainRow : PolymorphicRow { [JsonProperty] public string Name; }
-    public class SpecialRow : PolymorphicRow { [JsonProperty("special.Value")] public int Value; }
+    public class PlainRow : PolymorphicRow
+    {
+        [JsonProperty]
+        public string Name;
+    }
+    public class SpecialRow : PolymorphicRow
+    {
+        [JsonProperty("special.Value")]
+        public int Value;
+    }
 
     public class CallbackRow : TableData.KeyBase<CallbackRow>, TableData.IDeserializeCallback, TableData.ITestable
     {
-        [JsonProperty] public int Id;
+        [JsonProperty]
+        public int Id;
         public override int GetId() => Id;
         public int SawQuestions;
         public void OnDeserialized(TableData data, JToken row) => SawQuestions = data.Questions.Count;
         public void Test(TableData data) => TableData.TestContext.Assert(SawQuestions == 1, "Callback must run after initialization");
     }
 
-    public class RawItem { public string Name; public int Amount; }
+    public class RawItem
+    {
+        public string Name;
+        public int Amount;
+    }
     public class RawRow
     {
-        [JsonConverter(typeof(RawStringConverter), "Name", "Amount")] public RawItem[] Items;
-        [JsonConverter(typeof(RawJsonConverter))] public int[] Numbers;
+        [JsonConverter(typeof(RawStringConverter), "Name", "Amount")]
+        public RawItem[] Items;
+        [JsonConverter(typeof(RawJsonConverter))]
+        public int[] Numbers;
     }
-    public class UnityRow { public Vector3 Position; public BundlePath Icon; public Color Tint; }
+    public class UnityRow
+    {
+        public Vector3 Position;
+        public BundlePath Icon;
+        public Color Tint;
+    }
 }

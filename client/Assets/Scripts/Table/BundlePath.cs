@@ -50,11 +50,14 @@ public struct BundlePath : IKeyEvaluator, IEquatable<BundlePath>
 
     public BundlePath AppendPath(string suffix)
     {
-        if (string.IsNullOrWhiteSpace(suffix)) return new BundlePath(Key);
+        if (string.IsNullOrWhiteSpace(suffix))
+        {
+            return new BundlePath(Key);
+        }
+
         var atIndex = Key.IndexOf('@');
         var path = Key.Remove(atIndex);
         var bundle = Key.Remove(0, atIndex);
         return new BundlePath($"{path}{suffix}{bundle}");
     }
 }
-

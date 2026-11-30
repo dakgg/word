@@ -1,10 +1,16 @@
 public partial class TableData
 {
-    public TableDictionaryWithSubKey<QuestionTable, int> Questions { get; private set; }
-
-    partial void InitializeTables()
+    public TableDictionaryWithSubKey<QuestionTable, int> Questions
     {
-        if (m_CsvFiles.ContainsKey("base"))
+        get;
+        private set;
+    }
+
+    private partial void InitializeTables()
+    {
+        if (_csvFiles.ContainsKey("base"))
+        {
             Questions = BuildTableDictionaryWithSubKey<QuestionTable, int>("base", row => row.Group);
+        }
     }
 }

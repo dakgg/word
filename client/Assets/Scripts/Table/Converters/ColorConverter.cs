@@ -31,10 +31,10 @@ namespace Newtonsoft.Json.UnityConverters.Math
     /// </summary>
     public class ColorConverter : PartialFloatConverter<Color>
     {
-        internal static readonly string[] _memberNames = { "r", "g", "b", "a" };
+        internal static readonly string[] s_memberNames = { "r", "g", "b", "a" };
 
         public ColorConverter()
-            : base(_memberNames)
+            : base(s_memberNames)
         {
         }
 

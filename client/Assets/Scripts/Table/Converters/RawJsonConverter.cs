@@ -1,13 +1,13 @@
 using System;
 using System.IO;
-using System.Text;
+
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 /// <summary>
 /// this converts to any type from nested json string
 /// </summary>
-public class RawJsonConverter: JsonConverter
+public class RawJsonConverter : JsonConverter
 {
     public override bool CanConvert(Type objectType) => true;
     public override bool CanWrite => true;
@@ -15,7 +15,7 @@ public class RawJsonConverter: JsonConverter
 
     public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
     {
-        if(value == null)
+        if (value == null)
         {
             writer.WriteNull();
             return;
@@ -28,9 +28,13 @@ public class RawJsonConverter: JsonConverter
     public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
     {
         var str = reader.Value?.ToString();
-        if(string.IsNullOrEmpty(str)) return null;
+        if (string.IsNullOrEmpty(str))
+        {
+            return null;
+        }
+
         var token = JToken.Parse(str);
-        using(var innerReader = token.CreateReader())
+        using (var innerReader = token.CreateReader())
         {
             return serializer.Deserialize(innerReader, objectType);
         }

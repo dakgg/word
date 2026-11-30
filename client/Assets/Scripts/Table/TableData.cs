@@ -1,9 +1,9 @@
 using System;
-using Newtonsoft.Json.Linq;
-using Newtonsoft.Json;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 public partial class TableData
 {
@@ -13,27 +13,31 @@ public partial class TableData
         public IDictionary<string, string> LocalizedTables;
     }
 
-    public static TableData Current { get; private set; }
+    public static TableData Current
+    {
+        get;
+        private set;
+    }
     public static void SetTableData(TableData table) => Current = table;
     public static TableTestContext TestContext;
 
-    JsonSerializer m_Serializer;
-    IDictionary<string, string> m_CsvFiles;
-    IDictionary<string, string> m_LocalizedCsvFiles;
-    Dictionary<(string file, string key), Dictionary<string, JObject>> m_ParsedFiles;
-    List<(JToken jToken, IDeserializeCallback table)> m_DeserializeCallbacks;
+    private JsonSerializer _serializer;
+    private IDictionary<string, string> _csvFiles;
+    private IDictionary<string, string> _localizedCsvFiles;
+    private Dictionary<(string file, string key), Dictionary<string, JObject>> _parsedFiles;
+    private List<(JToken jToken, IDeserializeCallback table)> _deserializeCallbacks;
 
     public TableData(Files files, Action<TableData> initialize = null)
     {
-        m_Serializer = JsonSerializer.Create(TableJsonUtils.Settings);
-        m_CsvFiles = files.Tables ?? throw new ArgumentNullException(nameof(files.Tables));
-        m_LocalizedCsvFiles = files.LocalizedTables;
-        m_ParsedFiles = new Dictionary<(string file, string key), Dictionary<string, JObject>>();
-        m_DeserializeCallbacks = new List<(JToken jToken, IDeserializeCallback table)>();
+        _serializer = JsonSerializer.Create(TableJsonUtils.Settings);
+        _csvFiles = files.Tables ?? throw new ArgumentNullException(nameof(files.Tables));
+        _localizedCsvFiles = files.LocalizedTables;
+        _parsedFiles = new Dictionary<(string file, string key), Dictionary<string, JObject>>();
+        _deserializeCallbacks = new List<(JToken jToken, IDeserializeCallback table)>();
 
         InitializeTables();
         initialize?.Invoke(this);
-        foreach (var tuple in m_DeserializeCallbacks)
+        foreach (var tuple in _deserializeCallbacks)
         {
             TestContext?.ForceSetDebugKey(tuple.table.GetDebugId());
             try
@@ -46,23 +50,33 @@ public partial class TableData
             }
         }
 
-        m_Serializer = null;
-        m_CsvFiles = null;
-        m_LocalizedCsvFiles = null;
-        m_ParsedFiles = null;
-        m_DeserializeCallbacks = null;
+        _serializer = null;
+        _csvFiles = null;
+        _localizedCsvFiles = null;
+        _parsedFiles = null;
+        _deserializeCallbacks = null;
     }
 
-    partial void InitializeTables();
+    private partial void InitializeTables();
 
-    JArray ReadCsv(string fileName)
+    private JArray ReadCsv(string fileName)
     {
-        if (m_CsvFiles == null)
+        if (_csvFiles == null)
+        {
             throw new InvalidOperationException("Build tables inside InitializeTables or the constructor initializer callback.");
-        if (string.IsNullOrWhiteSpace(fileName)) throw new ArgumentException("A CSV table name is required", nameof(fileName));
-        if (!m_CsvFiles.TryGetValue(fileName, out var csv))
+        }
+
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            throw new ArgumentException("A CSV table name is required", nameof(fileName));
+        }
+
+        if (!_csvFiles.TryGetValue(fileName, out var csv))
+        {
             throw new System.IO.FileNotFoundException($"CSV table '{fileName}' was not supplied");
-        return m_LocalizedCsvFiles != null && m_LocalizedCsvFiles.TryGetValue(fileName, out var localized)
+        }
+
+        return _localizedCsvFiles != null && _localizedCsvFiles.TryGetValue(fileName, out var localized)
             ? TableCsvUtils.MergeCsv(csv, localized)
             : TableCsvUtils.ProcessCsv(csv);
     }
@@ -70,32 +84,46 @@ public partial class TableData
     internal static void ReportError(string message, Exception exception = null, TableTestContext context = null)
     {
         context = context ?? TestContext;
-        if (context == null) throw new System.IO.InvalidDataException(message, exception);
-        if (exception == null) context.Fail(message);
-        else context.Fail(message, exception);
+        if (context == null)
+        {
+            throw new System.IO.InvalidDataException(message, exception);
+        }
+
+        if (exception == null)
+        {
+            context.Fail(message);
+        }
+        else
+        {
+            context.Fail(message, exception);
+        }
     }
 
     public TTable BuildSettings<TTable>(string fileName) where TTable : SettingBase<TTable>, new()
     {
         var jArray = ReadCsv(fileName);
-        var deserialized = new TTable().PopulateSettings(jArray, m_Serializer);
-        if (deserialized is IDeserializeCallback callbcakObj) m_DeserializeCallbacks.Add((jArray, callbcakObj));
+        var deserialized = new TTable().PopulateSettings(jArray, _serializer);
+        if (deserialized is IDeserializeCallback callbcakObj)
+        {
+            _deserializeCallbacks.Add((jArray, callbcakObj));
+        }
+
         return deserialized;
     }
 
-    bool TryGetParsedCsv(string fileName, string keyField, out Dictionary<string, JObject> dict)
+    private bool TryGetParsedCsv(string fileName, string keyField, out Dictionary<string, JObject> dict)
     {
         var key = (fileName, keyField);
 
-        if (m_ParsedFiles.TryGetValue(key, out dict))
+        if (_parsedFiles.TryGetValue(key, out dict))
         {
             return dict != null;
         }
 
-        if (!m_CsvFiles.ContainsKey(fileName))
+        if (!_csvFiles.ContainsKey(fileName))
         {
             ReportError($"Requested csv file not exist {fileName}");
-            m_ParsedFiles.Add(key, null);
+            _parsedFiles.Add(key, null);
             return false;
         }
 
@@ -115,7 +143,7 @@ public partial class TableData
                 ReportError($"Csv {fileName} KeyField {keyField} not found ");
             }
         }
-        m_ParsedFiles.Add(key, dict);
+        _parsedFiles.Add(key, dict);
         return true;
     }
 
@@ -137,7 +165,7 @@ public partial class TableData
         var selector = Base<TTable>.TypeInfo ?? TypeInfo<TTable>.Empty;
         var result = new List<TTable>();
 
-        foreach(var jToken in arr)
+        foreach (var jToken in arr)
         {
             var jObj = (JObject)jToken;
             var sid = jObj.TryGetValue("SID", out var sidToken) ? sidToken.Value<string>() : string.Empty;
@@ -171,11 +199,19 @@ public partial class TableData
                 jObj.Add(partialInfo.FieldName, subJObj);
             }
 
-            if(string.IsNullOrWhiteSpace(selector.TypeSelectorFieldName))
+            if (string.IsNullOrWhiteSpace(selector.TypeSelectorFieldName))
             {
-                if (typeof(TTable).IsAbstract) throw new Exception("Type is abstract while need actual class");
-                var deserialized = Activator.CreateInstance<TTable>().Populate(jObj, m_Serializer);
-                if (deserialized is IDeserializeCallback callbcakObj) m_DeserializeCallbacks.Add((jObj, callbcakObj));
+                if (typeof(TTable).IsAbstract)
+                {
+                    throw new Exception("Type is abstract while need actual class");
+                }
+
+                var deserialized = Activator.CreateInstance<TTable>().Populate(jObj, _serializer);
+                if (deserialized is IDeserializeCallback callbcakObj)
+                {
+                    _deserializeCallbacks.Add((jObj, callbcakObj));
+                }
+
                 result.Add(deserialized);
             }
             else
@@ -227,8 +263,12 @@ public partial class TableData
                             }
                         }
 
-                        var deserialized = subInfo.Activator().Populate(jObj, m_Serializer);
-                        if (deserialized is IDeserializeCallback callbcakObj) m_DeserializeCallbacks.Add((jObj, callbcakObj));
+                        var deserialized = subInfo.Activator().Populate(jObj, _serializer);
+                        if (deserialized is IDeserializeCallback callbcakObj)
+                        {
+                            _deserializeCallbacks.Add((jObj, callbcakObj));
+                        }
+
                         result.Add(deserialized);
                     }
                 }
@@ -242,7 +282,11 @@ public partial class TableData
 
     public class TableDictionaryWithSubKey<TTable, TSubKey> : TableDictionary<TTable> where TTable : KeyBase<TTable>, new()
     {
-        public Dictionary<TSubKey, TableDictionary<TTable>> SubDictionary { get; private set; }
+        public Dictionary<TSubKey, TableDictionary<TTable>> SubDictionary
+        {
+            get;
+            private set;
+        }
 
         public TableDictionaryWithSubKey(List<TTable> tableList, TableTestContext testContext, Func<TTable, TSubKey> subKeySelector) : base(tableList, testContext)
         {
@@ -263,20 +307,20 @@ public partial class TableData
         }
     }
 
-    public class TableDictionary<TTable>: IEnumerable<TTable> where TTable : KeyBase<TTable>
+    public class TableDictionary<TTable> : IEnumerable<TTable> where TTable : KeyBase<TTable>
     {
-        private readonly Dictionary<int, TTable> m_IdDictionary;
-        private readonly Dictionary<string, TTable> m_SidDictionary;
+        private readonly Dictionary<int, TTable> _idDictionary;
+        private readonly Dictionary<string, TTable> _sidDictionary;
 
         public TableDictionary(List<TTable> tableList, TableTestContext testContext)
         {
-            m_IdDictionary = new Dictionary<int, TTable>(tableList.Count);
-            m_SidDictionary = new Dictionary<string, TTable>(tableList.Count);
+            _idDictionary = new Dictionary<int, TTable>(tableList.Count);
+            _sidDictionary = new Dictionary<string, TTable>(tableList.Count);
 
             foreach (var table in tableList)
             {
                 var key = table.GetId();
-                if (!m_IdDictionary.TryAdd(key, table))
+                if (!_idDictionary.TryAdd(key, table))
                 {
                     ReportError($"Type {typeof(TTable)} Key duplicate - {key}", context: testContext);
                 }
@@ -286,7 +330,7 @@ public partial class TableData
                 {
                     ReportError($"Type {typeof(TTable)} string Key null - {key}", context: testContext);
                 }
-                else if (!m_SidDictionary.TryAdd(strKey, table))
+                else if (!_sidDictionary.TryAdd(strKey, table))
                 {
                     ReportError($"Type {typeof(TTable)} Key duplicate - {strKey}", context: testContext);
                 }
@@ -295,18 +339,18 @@ public partial class TableData
 
         public TTable Get(int id)
         {
-            return m_IdDictionary[id];
+            return _idDictionary[id];
         }
 
-        public int Count => m_IdDictionary.Count;
+        public int Count => _idDictionary.Count;
 
-        public TTable GetOrDefault(int id) => m_IdDictionary.GetValueOrDefault(id);
+        public TTable GetOrDefault(int id) => _idDictionary.GetValueOrDefault(id);
 
-        public TTable GetOrDefault(string sid) => m_SidDictionary.GetValueOrDefault(sid);
+        public TTable GetOrDefault(string sid) => _sidDictionary.GetValueOrDefault(sid);
 
-        public bool TryGet(int id, out TTable table) => m_IdDictionary.TryGetValue(id, out table);
+        public bool TryGet(int id, out TTable table) => _idDictionary.TryGetValue(id, out table);
 
-        public TTable Get(string sid) => m_SidDictionary[sid];
+        public TTable Get(string sid) => _sidDictionary[sid];
 
         public bool TryGet(string sid, out TTable table)
         {
@@ -315,14 +359,14 @@ public partial class TableData
                 table = default;
                 return false;
             }
-            return m_SidDictionary.TryGetValue(sid, out table);
+            return _sidDictionary.TryGetValue(sid, out table);
         }
 
-        public string GetSid(int id) => m_IdDictionary[id].GetStringId();
+        public string GetSid(int id) => _idDictionary[id].GetStringId();
 
-        public int GetId(string sid) => m_SidDictionary[sid].GetId();
+        public int GetId(string sid) => _sidDictionary[sid].GetId();
 
-        public Enumerator GetEnumerator() => new(m_IdDictionary.GetEnumerator());
+        public Enumerator GetEnumerator() => new(_idDictionary.GetEnumerator());
 
         IEnumerator<TTable> IEnumerable<TTable>.GetEnumerator() => GetEnumerator();
 
@@ -330,27 +374,27 @@ public partial class TableData
 
         public struct Enumerator : IEnumerator<TTable>
         {
-            Dictionary<int, TTable>.Enumerator m_Inner;
+            private Dictionary<int, TTable>.Enumerator _inner;
 
-            public Enumerator(Dictionary<int, TTable>.Enumerator inner) => m_Inner = inner;
+            public Enumerator(Dictionary<int, TTable>.Enumerator inner) => _inner = inner;
 
             // ReSharper disable once MemberHidesStaticFromOuterClass
-            public TTable Current => m_Inner.Current.Value;
+            public TTable Current => _inner.Current.Value;
 
-            object IEnumerator.Current => m_Inner.Current.Value;
+            object IEnumerator.Current => _inner.Current.Value;
 
             void IDisposable.Dispose()
             {
-                _Dispose(m_Inner);
-                static void _Dispose<T>(T value) where T : IDisposable => value.Dispose();
+                Dispose(_inner);
+                static void Dispose<T>(T value) where T : IDisposable => value.Dispose();
             }
 
-            public bool MoveNext() => m_Inner.MoveNext();
+            public bool MoveNext() => _inner.MoveNext();
 
             void IEnumerator.Reset()
             {
-                _Reset(m_Inner);
-                static void _Reset<T>(T value) where T : IEnumerator => value.Reset();
+                Reset(_inner);
+                static void Reset<T>(T value) where T : IEnumerator => value.Reset();
             }
         }
     }
@@ -456,7 +500,11 @@ public partial class TableData
 
         public Dictionary<string, SubInfo> SubClasses = new Dictionary<string, SubInfo>();
         public List<PartialInfo> PartialClasses = new List<PartialInfo>();
-        public string TypeSelectorFieldName { get; private set; }
+        public string TypeSelectorFieldName
+        {
+            get;
+            private set;
+        }
 
         public TypeInfo(string typeFieldName = null)
         {
@@ -481,7 +529,10 @@ public partial class TableData
         /// <typeparam name="TSub"></typeparam>
         public void AddMember<TSub>(string fieldName, string tableFile, string refFieldName, string keyFieldName) where TSub : new()
         {
-            if (string.IsNullOrWhiteSpace(tableFile)) throw new ArgumentNullException($"Invalid tableFile Path : {tableFile}");
+            if (string.IsNullOrWhiteSpace(tableFile))
+            {
+                throw new ArgumentNullException($"Invalid tableFile Path : {tableFile}");
+            }
 
             //type of reference field,
             //key of referencing field
@@ -498,8 +549,15 @@ public partial class TableData
 
         public void AddSub<TSub>(string name, string tableFile, string refFieldName, string keyFieldName) where TSub : TBase, new()
         {
-            if (string.IsNullOrWhiteSpace(TypeSelectorFieldName)) throw new Exception("You must assign type field selector to user subclass functionality");
-            if (string.IsNullOrWhiteSpace(tableFile)) throw new ArgumentNullException($"Invalid tableFile Path : {tableFile}");
+            if (string.IsNullOrWhiteSpace(TypeSelectorFieldName))
+            {
+                throw new Exception("You must assign type field selector to user subclass functionality");
+            }
+
+            if (string.IsNullOrWhiteSpace(tableFile))
+            {
+                throw new ArgumentNullException($"Invalid tableFile Path : {tableFile}");
+            }
 
             //type of reference field,
             //key of referencing field
@@ -516,4 +574,3 @@ public partial class TableData
     }
     #endregion
 }
-

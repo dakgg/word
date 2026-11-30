@@ -5,7 +5,7 @@ namespace Newtonsoft.Json.UnityConverters
     /// <summary>
     /// this converts to any type from nested json string
     /// </summary>
-    public class BundlePathConverter: JsonConverter<BundlePath>
+    public class BundlePathConverter : JsonConverter<BundlePath>
     {
         public override bool CanWrite => true;
         public override bool CanRead => true;

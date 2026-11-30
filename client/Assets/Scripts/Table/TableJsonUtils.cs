@@ -7,7 +7,7 @@ public static class TableJsonUtils
     public static JsonSerializerSettings Settings { get; } = CreateSettings();
     public static JsonSerializer Serializer => JsonSerializer.Create(Settings);
 
-    static JsonSerializerSettings CreateSettings()
+    private static JsonSerializerSettings CreateSettings()
     {
         var settings = new JsonSerializerSettings();
         settings.Converters.Add(new Color32Converter());

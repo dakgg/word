@@ -4,10 +4,18 @@ using Newtonsoft.Json;
 public class QuestionTable : TableData.KeyBase<QuestionTable>
 {
     [JsonProperty("id")]
-    public int Id { get; private set; }
+    public int Id
+    {
+        get;
+        private set;
+    }
 
     [JsonProperty("group")]
-    public int Group { get; private set; }
+    public int Group
+    {
+        get;
+        private set;
+    }
 
     [JsonProperty("question")]
     public string Question { get; private set; } = "";

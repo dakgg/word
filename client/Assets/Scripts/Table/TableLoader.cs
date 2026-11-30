@@ -20,7 +20,10 @@ public static class TableLoader
     {
         if (language != null && (string.IsNullOrWhiteSpace(language) || language == "." || language == ".." ||
             language.IndexOfAny(new[] { '/', '\\' }) >= 0))
+        {
             throw new ArgumentException("Language must be a single directory name", nameof(language));
+        }
+
         return new TableData(new TableData.Files
         {
             Tables = ReadDirectory(directory),
@@ -31,19 +34,30 @@ public static class TableLoader
     public static string[] GetSupportedLanguages(string directory) =>
         JsonConvert.DeserializeObject<string[]>(File.ReadAllText(Path.Combine(directory, "_support_.txt")));
 
-    static Dictionary<string, string> ReadDirectory(string directory)
+    private static Dictionary<string, string> ReadDirectory(string directory)
     {
         var result = new Dictionary<string, string>();
         foreach (var path in Directory.GetFiles(directory, "*.csv", SearchOption.TopDirectoryOnly))
+        {
             result.Add(Path.GetFileNameWithoutExtension(path), File.ReadAllText(path));
+        }
+
         return result;
     }
 
-    static Dictionary<string, string> ReadAssets(IEnumerable<TextAsset> assets)
+    private static Dictionary<string, string> ReadAssets(IEnumerable<TextAsset> assets)
     {
-        if (assets == null) throw new ArgumentNullException(nameof(assets));
+        if (assets == null)
+        {
+            throw new ArgumentNullException(nameof(assets));
+        }
+
         var result = new Dictionary<string, string>();
-        foreach (var asset in assets) result.Add(asset.name, asset.text);
+        foreach (var asset in assets)
+        {
+            result.Add(asset.name, asset.text);
+        }
+
         return result;
     }
 }

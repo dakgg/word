@@ -6,9 +6,13 @@ using Newtonsoft.Json.Linq;
 /// <summary>
 /// this converts to any type from nested raw string
 /// </summary>
-public class RawStringConverter: JsonConverter
+public class RawStringConverter : JsonConverter
 {
-    public string[] Keys { get; private set; }
+    public string[] Keys
+    {
+        get;
+        private set;
+    }
 
     public RawStringConverter() => SetKey();
     public RawStringConverter(string key) => SetKey(key);
@@ -16,8 +20,8 @@ public class RawStringConverter: JsonConverter
     public RawStringConverter(string key1, string key2, string key3) => SetKey(key1, key2, key3);
     public RawStringConverter(string key1, string key2, string key3, string key4) => SetKey(key1, key2, key3, key4);
     public RawStringConverter(string key1, string key2, string key3, string key4, string key5) => SetKey(key1, key2, key3, key4, key5);
-    private static readonly string[] ListSeperator = { "||" };
-    private static readonly string[] ValueSeperator = { "," };
+    private static readonly string[] s_listSeparators = { "||" };
+    private static readonly string[] s_valueSeparators = { "," };
     private void SetKey(params string[] keys) => Keys = keys;
 
     public override bool CanConvert(Type objectType) => true;
@@ -31,21 +35,29 @@ public class RawStringConverter: JsonConverter
 
     public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
     {
-        if (reader.Value == null) return null;
-        if(objectType != typeof(string) && typeof(IEnumerable).IsAssignableFrom(objectType))
+        if (reader.Value == null)
+        {
+            return null;
+        }
+
+        if (objectType != typeof(string) && typeof(IEnumerable).IsAssignableFrom(objectType))
         {
             var strArr = reader.Value.ToString();
-            if(string.IsNullOrWhiteSpace(strArr)) return null;
-            var objArr = strArr.Split(ListSeperator, StringSplitOptions.RemoveEmptyEntries);
+            if (string.IsNullOrWhiteSpace(strArr))
+            {
+                return null;
+            }
+
+            var objArr = strArr.Split(s_listSeparators, StringSplitOptions.RemoveEmptyEntries);
 
             var arr = new JArray();
-            for(int i = 0; i < objArr.Length; i++)
+            for (int i = 0; i < objArr.Length; i++)
             {
                 var str = objArr[i];
                 arr.Add(GetSingleObject(str));
             }
 
-            using(var innerReader = arr.CreateReader())
+            using (var innerReader = arr.CreateReader())
             {
                 var result = serializer.Deserialize(innerReader, objectType);
                 return result;
@@ -54,10 +66,14 @@ public class RawStringConverter: JsonConverter
         else
         {
             var str = reader.Value.ToString();
-            if(string.IsNullOrWhiteSpace(str)) return null;
+            if (string.IsNullOrWhiteSpace(str))
+            {
+                return null;
+            }
+
             var obj = GetSingleObject(str);
 
-            using(var innerReader = obj.CreateReader())
+            using (var innerReader = obj.CreateReader())
             {
                 var result = serializer.Deserialize(innerReader, objectType);
                 return result;
@@ -67,12 +83,20 @@ public class RawStringConverter: JsonConverter
 
     public JToken GetSingleObject(string value)
     {
-        if(Keys.Length == 0) return new JValue(value.Trim());
-        var valueArr = value.Split(ValueSeperator, StringSplitOptions.RemoveEmptyEntries);
-        var obj = new JObject();
-        for(int i = 0; i < Keys.Length; i++)
+        if (Keys.Length == 0)
         {
-            if(i >= valueArr.Length) continue;
+            return new JValue(value.Trim());
+        }
+
+        var valueArr = value.Split(s_valueSeparators, StringSplitOptions.RemoveEmptyEntries);
+        var obj = new JObject();
+        for (int i = 0; i < Keys.Length; i++)
+        {
+            if (i >= valueArr.Length)
+            {
+                continue;
+            }
+
             obj[Keys[i]] = valueArr[i].Trim();
         }
         return obj;

@@ -31,9 +31,9 @@ namespace Newtonsoft.Json.UnityConverters.Math
     /// </summary>
     public class Vector4Converter : PartialFloatConverter<Vector4>
     {
-        private static readonly string[] _memberNames = { "x", "y", "z", "w" };
+        private static readonly string[] s_memberNames = { "x", "y", "z", "w" };
 
-        public Vector4Converter() : base(_memberNames)
+        public Vector4Converter() : base(s_memberNames)
         {
         }
 

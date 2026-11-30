@@ -31,7 +31,7 @@ namespace Newtonsoft.Json.UnityConverters.Math
     /// </summary>
     public class Vector2IntConverter : PartialIntConverter<Vector2Int>
     {
-        public Vector2IntConverter() : base(Vector2Converter._memberNames)
+        public Vector2IntConverter() : base(Vector2Converter.s_memberNames)
         {
         }
 

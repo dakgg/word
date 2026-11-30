@@ -31,10 +31,10 @@ namespace Newtonsoft.Json.UnityConverters.Math
     /// </summary>
     public class QuaternionConverter : PartialFloatConverter<Quaternion>
     {
-        private static readonly string[] _memberNames = { "x", "y", "z", "w" };
+        private static readonly string[] s_memberNames = { "x", "y", "z", "w" };
 
         public QuaternionConverter()
-            : base(_memberNames)
+            : base(s_memberNames)
         {
         }
 

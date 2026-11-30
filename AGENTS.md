@@ -30,7 +30,7 @@ Use `-testPlatform PlayMode` for runtime tests.
 
 ## Coding Style & Naming Conventions
 
-Use four-space indentation and C# braces on separate lines, matching existing scripts. Use PascalCase for types and methods, camelCase for local variables and parameters, and matching class/file names such as `LogoScene.cs`. No repository formatter or linter is configured. Commit Unity `.meta` files with their assets; move assets through Unity to preserve references.
+Follow [CODING_CONVENTIONS.md](CODING_CONVENTIONS.md) and `.editorconfig` for all C# code, including tests and submodules. Use four-space indentation, Allman braces, explicit accessibility, PascalCase members, camelCase parameters/locals, `_camelCase` non-public instance fields, and `s_camelCase` non-public static fields. Always brace control-flow bodies. Apply the same convention to imported code while retaining license notices and serialization contracts. Verify formatting with the command documented in the conventions file. Commit Unity `.meta` files with their assets; move assets through Unity to preserve references.
 
 ## Testing Guidelines
 

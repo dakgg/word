@@ -13,7 +13,10 @@ public class TableArrayConverter : JsonConverter
     public override object ReadJson(JsonReader reader, Type type, object existing, JsonSerializer serializer)
     {
         if (reader.TokenType == JsonToken.StartArray)
+        {
             return JArray.Load(reader).ToObject(type, serializer);
+        }
+
         var text = reader.Value?.ToString();
         var array = string.IsNullOrWhiteSpace(text) ? new JArray()
             : new JArray(text.Split(',').Select(value => new JValue(value.Trim())));

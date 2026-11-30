@@ -32,7 +32,7 @@ namespace Newtonsoft.Json.UnityConverters.Math
     public class Color32Converter : PartialByteConverter<Color32>
     {
         public Color32Converter()
-            : base(ColorConverter._memberNames)
+            : base(ColorConverter.s_memberNames)
         {
         }
 
