@@ -1,0 +1,7 @@
+{
+    "name": "Word.Table",
+    "references": ["Unity.Addressables", "Unity.ResourceManager"],
+    "overrideReferences": true,
+    "precompiledReferences": ["Newtonsoft.Json.dll"],
+    "autoReferenced": true
+}

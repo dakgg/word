@@ -1,0 +1,49 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json;
+using UnityEngine;
+
+public static class TableLoader
+{
+    public static TableData Load(IEnumerable<TextAsset> tables, IEnumerable<TextAsset> localizedTables = null,
+        Action<TableData> initialize = null)
+    {
+        return new TableData(new TableData.Files
+        {
+            Tables = ReadAssets(tables),
+            LocalizedTables = localizedTables == null ? null : ReadAssets(localizedTables)
+        }, initialize);
+    }
+
+    public static TableData LoadDirectory(string directory, string language = null, Action<TableData> initialize = null)
+    {
+        if (language != null && (string.IsNullOrWhiteSpace(language) || language == "." || language == ".." ||
+            language.IndexOfAny(new[] { '/', '\\' }) >= 0))
+            throw new ArgumentException("Language must be a single directory name", nameof(language));
+        return new TableData(new TableData.Files
+        {
+            Tables = ReadDirectory(directory),
+            LocalizedTables = language == null ? null : ReadDirectory(Path.Combine(directory, language))
+        }, initialize);
+    }
+
+    public static string[] GetSupportedLanguages(string directory) =>
+        JsonConvert.DeserializeObject<string[]>(File.ReadAllText(Path.Combine(directory, "_support_.txt")));
+
+    static Dictionary<string, string> ReadDirectory(string directory)
+    {
+        var result = new Dictionary<string, string>();
+        foreach (var path in Directory.GetFiles(directory, "*.csv", SearchOption.TopDirectoryOnly))
+            result.Add(Path.GetFileNameWithoutExtension(path), File.ReadAllText(path));
+        return result;
+    }
+
+    static Dictionary<string, string> ReadAssets(IEnumerable<TextAsset> assets)
+    {
+        if (assets == null) throw new ArgumentNullException(nameof(assets));
+        var result = new Dictionary<string, string>();
+        foreach (var asset in assets) result.Add(asset.name, asset.text);
+        return result;
+    }
+}

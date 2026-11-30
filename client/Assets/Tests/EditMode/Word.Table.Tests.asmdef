@@ -1,0 +1,9 @@
+{
+    "name": "Word.Table.Tests",
+    "references": ["Word.Table"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll", "Newtonsoft.Json.dll"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}
