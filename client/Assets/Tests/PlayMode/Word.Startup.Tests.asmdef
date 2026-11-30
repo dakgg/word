@@ -1,6 +1,6 @@
 {
     "name": "Word.Startup.Tests",
-    "references": ["Word.Scene", "Word.Table", "Dakgg.UI", "UnityEngine.UI", "Unity.Addressables", "Unity.ResourceManager"],
+    "references": ["Word.Scene", "Word.Table", "Dakgg.UI", "UnityEngine.UI", "Unity.Addressables", "Unity.ResourceManager", "Unity.TextMeshPro"],
     "optionalUnityReferences": ["TestAssemblies"],
     "autoReferenced": false
 }

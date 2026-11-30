@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -23,6 +24,24 @@ public class StageScrollerTests
         Assert.That(_page, Is.Not.Null);
         yield return null;
         Canvas.ForceUpdateCanvases();
+    }
+
+    [UnityTest]
+    public IEnumerator StageLabelsUseTextMeshProAndRenderKoreanGlyphs()
+    {
+        Assert.That(_page.GetComponentsInChildren<UnityEngine.UI.Text>(true), Is.Empty);
+        var labels = _page.GetComponentsInChildren<TMP_Text>(true);
+        Assert.That(labels, Is.Not.Empty);
+        foreach (var label in labels)
+        {
+            Assert.That(label.font, Is.Not.Null, label.name);
+            Assert.That(label.font.HasCharacters(label.text), Is.True, label.text);
+        }
+        var heading = _page.transform.Find("StagesLayout/Heading").GetComponent<TMP_Text>();
+        heading.ForceMeshUpdate();
+        Assert.That(heading.textInfo.characterCount, Is.EqualTo("스테이지".Length));
+        yield return null;
+        LogAssert.NoUnexpectedReceived();
     }
 
     [UnityTest]

@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Dakgg.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -10,7 +11,7 @@ using UnityEngine.UI;
 public class TitlePage : PageView
 {
     [SerializeField]
-    private Text _statusText;
+    private TMP_Text _statusText;
     [SerializeField]
     private Button _startButton;
     [SerializeField]

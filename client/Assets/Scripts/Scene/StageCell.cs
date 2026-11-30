@@ -1,17 +1,18 @@
 using Dakgg.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class StageCell : ReuseCell<StageListItem>
 {
     [SerializeField]
-    private Text _numberText;
+    private TMP_Text _numberText;
     [SerializeField]
-    private Text _titleText;
+    private TMP_Text _titleText;
     [SerializeField]
-    private Text _stateText;
+    private TMP_Text _stateText;
     [SerializeField]
-    private Text _arrowText;
+    private TMP_Text _arrowText;
     [SerializeField]
     private Image _border;
 

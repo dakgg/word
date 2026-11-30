@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Dakgg.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -14,13 +15,13 @@ public class GamePage : PageView
     [SerializeField]
     private List<StageListItem> _previewStages = new List<StageListItem>();
     [SerializeField]
-    private Text _progressText;
+    private TMP_Text _progressText;
     [SerializeField]
     private Image _progressFill;
     [SerializeField]
     private Button _continueButton;
     [SerializeField]
-    private Text _continueText;
+    private TMP_Text _continueText;
     [SerializeField]
     private Button _homeButton;
     [SerializeField]
