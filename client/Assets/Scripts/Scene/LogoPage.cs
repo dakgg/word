@@ -12,6 +12,6 @@ public class LogoPage : PageView
     private IEnumerator Start()
     {
         yield return new WaitForSecondsRealtime(5f);
-        yield return SceneManager.LoadSceneAsync("GameScene");
+        yield return SceneManager.LoadSceneAsync("TitleScene");
     }
 }

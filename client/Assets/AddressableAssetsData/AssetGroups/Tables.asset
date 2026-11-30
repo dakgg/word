@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Tables
+  m_EditorClassIdentifier: 
+  m_GroupName: Tables
+  m_GUID: 52a6fe1df8cee4e69ab2761fc61ac763
+  m_SerializeEntries:
+  - m_GUID: 01e2f14c3304d42b68a1c129e6390c22
+    m_Address: Tables/base.csv
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - Tables.Common
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0d9747a141824cb28e4aca7673a15210
+    m_Address: Tables/en/base.csv
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - Tables.en
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 83b92302b07444feac7edc60eec2d09c
+    m_Address: Tables/ko/base.csv
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - Tables.ko
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 98cda59cab504ae887e5242d57e95c37
+    m_Address: Tables/SupportedLanguages
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f3e9a68b3dc943be8c771dc035efebdf
+    m_Address: Tables/jp/base.csv
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - Tables.jp
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: dd5ca8976073a489cbf4c8a8d691b87e, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 4fec15921e6bf47e0ba588d80ec52cd7, type: 2}
+    - {fileID: 11400000, guid: 4ccc8e4ceb9ea4de2aa312d1a146888c, type: 2}

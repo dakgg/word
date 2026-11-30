@@ -1,11 +1,32 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using Newtonsoft.Json;
 using UnityEngine;
 
 public static class TableLoader
 {
+    public static Task<TableData> LoadAsync(IEnumerable<TextAsset> tables,
+        IEnumerable<TextAsset> localizedTables = null, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        // Unity assets must be read on the calling (main) thread before parsing in the background.
+        var files = new TableData.Files
+        {
+            Tables = ReadAssets(tables),
+            LocalizedTables = localizedTables == null ? null : ReadAssets(localizedTables)
+        };
+        return Task.Run(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var data = new TableData(files);
+            cancellationToken.ThrowIfCancellationRequested();
+            return data;
+        }, cancellationToken);
+    }
+
     public static TableData Load(IEnumerable<TextAsset> tables, IEnumerable<TextAsset> localizedTables = null,
         Action<TableData> initialize = null)
     {

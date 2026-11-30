@@ -1,0 +1,5 @@
+{
+    "name": "Word.Scene",
+    "references": ["Dakgg.UI", "Word.Table", "UnityEngine.UI"],
+    "autoReferenced": true
+}

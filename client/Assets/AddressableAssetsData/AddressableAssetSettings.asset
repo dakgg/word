@@ -57,10 +57,11 @@ MonoBehaviour:
   m_ContentStateBuildPathProfileVariableName: <default settings path>
   m_CustomContentStateBuildPath: 
   m_ContentStateBuildPath: 
-  m_BuildAddressablesWithPlayerBuild: 0
+  m_BuildAddressablesWithPlayerBuild: 1
   m_overridePlayerVersion: '[UnityEditor.PlayerSettings.bundleVersion]'
   m_GroupAssets:
   - {fileID: 11400000, guid: bd7f4622a4f8d4999b2962811eeace2f, type: 2}
+  - {fileID: 11400000, guid: 7996f8a8cc3a743b89554dc36063cb6e, type: 2}
   - {fileID: 11400000, guid: 1fe616dfc522246c0b745ea7f654e39e, type: 2}
   - {fileID: 11400000, guid: fc221997564d2492286d63d3e2e491f1, type: 2}
   m_BuildSettings:
@@ -104,6 +105,10 @@ MonoBehaviour:
     - default
     - $UI
     - $View
+    - Tables.Common
+    - Tables.en
+    - Tables.jp
+    - Tables.ko
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: cc105d375fd0b48e69ff8344a97b2c9b, type: 2}

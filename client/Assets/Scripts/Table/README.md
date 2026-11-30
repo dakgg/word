@@ -39,7 +39,23 @@ var data = TableLoader.Load(commonCsvAssets, koreanCsvAssets);
 TableData.SetTableData(data);
 ```
 
-씬에 자동 초기화나 데이터 로딩을 추가하지 않았습니다. 게임 시작 시 위 API를 호출하면 됩니다.
+## 타이틀씬 초기 로드
+
+빌드 씬 순서는 `LogoScene → TitleScene → GameScene`입니다. 기존 로고의 5초 노출 후 타이틀로 이동하고, `TitlePage`가 `Application.systemLanguage` 기준으로 테이블을 비동기 로드합니다. 현재 클라이언트의 임시 언어 정책은 한국어 `ko`, 영어 `en`, 일본어 `jp`, 그 외 언어는 `en`입니다. 지원 여부는 기존 `_support_.txt`를 기준으로 검사하며 선택 언어와 영어가 모두 없으면 로드를 실패 처리합니다.
+
+`TableRuntimeLoader.LoadAsync`는 Addressables로 지원 언어 목록과 공통/선택 언어 CSV를 읽습니다. `TableLoader.LoadAsync`는 메인 스레드에서 TextAsset 내용을 복사하고 CSV 병합·역직렬화를 백그라운드에서 수행합니다. 로드가 성공한 뒤에만 타이틀이 `TableData.Current`를 설정합니다. 씬을 벗어나면 결과 게시를 취소하고 Addressables 핸들을 해제합니다. 기존 동기 API도 유지합니다.
+
+타이틀의 `IsLoading`, `IsLoaded`, `Language`, `LoadException`으로 로딩 결과를 확인합니다. 로딩 중에는 시작 버튼을 비활성화하며, 완료 후 시작 버튼으로 게임씬에 진입합니다. 실패 시 타이틀에 머무르며 재시도 버튼을 표시합니다. 언어 정책·시각 구성·시작/재시도 버튼은 기획의 미정 항목에 대한 현재 구현 기본값이며, Firebase와 광고 초기화는 아직 포함하지 않습니다.
+
+Addressables의 `Tables` 그룹은 다음 항목을 포함합니다. 추가 CSV나 언어를 내보내면 해당 에셋도 같은 기준으로 등록합니다. CSV 원본은 `Assets/Data`에 유지하며 플레이어에서 파일 경로로 직접 읽지 않습니다.
+
+| 에셋 | 주소/라벨 |
+| --- | --- |
+| `_support_.txt` | 주소 `Tables/SupportedLanguages` |
+| 공통 CSV | 라벨 `Tables.Common` |
+| 언어별 CSV | 라벨 `Tables.ko`, `Tables.en`, `Tables.jp` |
+
+플레이어 빌드 시 Addressables 콘텐츠를 함께 빌드하도록 설정했습니다(`BuildWithPlayer`). 현재 비동기 파서는 스레드를 지원하는 Unity 플레이어를 대상으로 합니다. WebGL 대상은 스레드 지원 정책에 맞춘 파서 실행 방식이 별도로 필요합니다.
 
 ## 테이블 추가
 
