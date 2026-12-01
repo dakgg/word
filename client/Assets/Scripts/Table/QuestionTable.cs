@@ -17,6 +17,9 @@ public class QuestionTable : TableData.KeyBase<QuestionTable>
         private set;
     }
 
+    [JsonProperty("order")]
+    public int Order { get; private set; }
+
     [JsonProperty("question")]
     public string Question { get; private set; } = "";
 

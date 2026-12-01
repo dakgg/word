@@ -29,13 +29,13 @@ public class StageCell : ReuseCell<StageListItem>
         switch (data.State)
         {
             case StageState.Completed:
-                _stateText.text = "완료 · 다시 풀기";
+                _stateText.text = "완료 ›";
                 break;
             case StageState.InProgress:
-                _stateText.text = "진행 중 · 이어서 풀기";
+                _stateText.text = "진행 중 ›";
                 break;
             default:
-                _stateText.text = "시작 전 · 선택 가능";
+                _stateText.text = "시작 전 ›";
                 break;
         }
         OnSelectionUpdate(false);
@@ -45,6 +45,7 @@ public class StageCell : ReuseCell<StageListItem>
     {
         var highlighted = selected || _item?.State == StageState.InProgress;
         _numberText.color = highlighted ? s_primary : s_muted;
+        _stateText.color = highlighted ? s_primary : s_muted;
         _border.color = highlighted ? s_primary : s_border;
     }
 }

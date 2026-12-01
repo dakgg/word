@@ -4,7 +4,6 @@ using System.Linq;
 using Dakgg.UI;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 [ViewLoad("GamePage")]
@@ -19,11 +18,16 @@ public class GamePage : PageView
     [SerializeField]
     private GameObject _progressExample;
     [SerializeField]
-    private GameObject _scrollHint;
+    private GameObject _emptyState;
+    [SerializeField]
+    private Button _bookmarkReplayButton;
+    [SerializeField]
+    private TMP_Text _bookmarkCountText;
 
     private StageListItem _continueStage;
     private ViewRequest _playRequest;
-    private bool _isLeaving;
+    private ViewRequest<bool> _confirmRequest;
+    private GameManager _game;
 
     public event Action<StageListItem> StageSelected;
     public StageScroller StageScroller => _stageScroller;
@@ -31,6 +35,10 @@ public class GamePage : PageView
     private void Start()
     {
         _stageScroller.StageSelected += OnStageSelected;
+        _bookmarkReplayButton.onClick.AddListener(ConfirmBookmarkReplay);
+        _game = GameManager.Instance;
+        _game.BookmarksChanged += UpdateBookmarkCount;
+        UpdateBookmarkCount();
 
         var stages = TableData.Current?.Questions?.SubDictionary.Keys
             .OrderBy(stage => stage)
@@ -49,12 +57,10 @@ public class GamePage : PageView
         {
             _progressExample.SetActive(isPreview);
         }
-        _scrollHint.SetActive(items.Count > 0);
+        _emptyState.SetActive(items.Count == 0);
         _continueStage = items.FirstOrDefault(stage => stage.State == StageState.InProgress)
             ?? items.FirstOrDefault(stage => stage.State == StageState.NotStarted)
             ?? items.FirstOrDefault();
-        var action = _continueStage?.State == StageState.InProgress ? "이어하기"
-            : _continueStage?.State == StageState.Completed ? "다시 풀기" : "시작하기";
     }
 
     public void ContinueStage()
@@ -67,7 +73,7 @@ public class GamePage : PageView
 
     private void OnStageSelected(StageListItem stage)
     {
-        if (_playRequest != null && !_playRequest.IsCompleted)
+        if ((_playRequest != null && !_playRequest.IsCompleted) || (_confirmRequest != null && !_confirmRequest.IsCompleted))
         {
             return;
         }
@@ -80,11 +86,49 @@ public class GamePage : PageView
         }
     }
 
+    private void UpdateBookmarkCount()
+    {
+        var count = _game.BookmarkCount;
+        _bookmarkCountText.text = $"{count}개 ›";
+        _bookmarkReplayButton.interactable = count > 0;
+    }
+
+    public void ConfirmBookmarkReplay()
+    {
+        if (_game == null || _game.BookmarkCount == 0 || (_playRequest != null && !_playRequest.IsCompleted)
+            || (_confirmRequest != null && !_confirmRequest.IsCompleted))
+        {
+            return;
+        }
+
+        _confirmRequest = ViewRequest<bool>.Open<ConfirmModal>(modal =>
+            modal.Show("북마크 다시 풀기", $"북마크한 문제 {_game.BookmarkCount}개를\n다시 풀까요?"));
+        _confirmRequest.OnDone += OnBookmarkReplayConfirmed;
+    }
+
+    private void OnBookmarkReplayConfirmed(object sender, EventArgs args)
+    {
+        if (_confirmRequest.TryGetResult(out var confirmed) && confirmed && _game.BookmarkCount > 0 && IsViewActive)
+        {
+            _playRequest = ViewRequest.Open<PlayPage>(page => page.OpenBookmarkedQuestions());
+        }
+    }
+
     private void OnDestroy()
     {
         if (_stageScroller != null)
         {
             _stageScroller.StageSelected -= OnStageSelected;
+        }
+
+        if (_game != null)
+        {
+            _game.BookmarksChanged -= UpdateBookmarkCount;
+        }
+
+        if (_confirmRequest != null)
+        {
+            _confirmRequest.OnDone -= OnBookmarkReplayConfirmed;
         }
     }
 }

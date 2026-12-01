@@ -15,6 +15,12 @@ MonoBehaviour:
   m_GroupName: View
   m_GUID: 9e34483dca46642b0904af2f659ca60c
   m_SerializeEntries:
+  - m_GUID: 1926f2a73bd6f4f2c85c2a2a5859a5c2
+    m_Address: ConfirmModal@View
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - $View
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 32d240a47754f482f87a880ca552cd03
     m_Address: TitlePage@View
     m_ReadOnly: 1
@@ -23,7 +29,7 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 696355bc94e7849c182b1ea0bafdadd3
     m_Address: GamePage@View
-    m_ReadOnly: 1
+    m_ReadOnly: 0
     m_SerializedLabels:
     - $View
     FlaggedDuringContentUpdateRestriction: 0

@@ -22,6 +22,7 @@ public class GameManager : MonoBehaviour
     private readonly List<QuestionTable> _questions = new List<QuestionTable>();
     private readonly List<string> _answers = new List<string>();
     private readonly List<int> _answerOrder = new List<int>();
+    private readonly HashSet<int> _bookmarkedQuestionIds = new HashSet<int>();
     private float _feedbackRemaining;
     private bool _hintAdPending;
 
@@ -53,11 +54,14 @@ public class GameManager : MonoBehaviour
     public float RemainingSeconds { get; private set; }
     public GamePlayState State { get; private set; }
     public bool IsTimerPaused => _hintAdPending;
+    public bool IsBookmarkReview { get; private set; }
+    public int BookmarkCount => GetBookmarkedQuestions().Count;
 
     public event Action QuestionChanged;
     public event Action<float, float> TimeChanged;
     public event Action<bool, bool> QuestionResolved;
     public event Action<int, int, int> StageFinished;
+    public event Action BookmarksChanged;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetInstance()
@@ -91,11 +95,57 @@ public class GameManager : MonoBehaviour
             throw new ArgumentException($"Stage {stageId} has no questions.", nameof(stageId));
         }
 
+        BeginQuestions(stageId, questions
+            .OrderBy(question => question.Order > 0 ? question.Order : question.Id)
+            .ThenBy(question => question.Id), false);
+    }
+
+    public bool IsBookmarked(int questionId) => _bookmarkedQuestionIds.Contains(questionId);
+
+    public bool ToggleBookmark(int questionId)
+    {
+        if (TableData.Current?.Questions == null || !TableData.Current.Questions.TryGet(questionId, out _))
+        {
+            return false;
+        }
+
+        if (!_bookmarkedQuestionIds.Remove(questionId))
+        {
+            _bookmarkedQuestionIds.Add(questionId);
+        }
+
+        BookmarksChanged?.Invoke();
+        return IsBookmarked(questionId);
+    }
+
+    public List<QuestionTable> GetBookmarkedQuestions()
+    {
+        var questions = TableData.Current?.Questions;
+        return questions == null ? new List<QuestionTable>()
+            : _bookmarkedQuestionIds.Select(questions.GetOrDefault)
+                .Where(question => question != null).OrderBy(question => question.Id).ToList();
+    }
+
+    public bool StartBookmarkReview()
+    {
+        var questions = GetBookmarkedQuestions();
+        if (questions.Count == 0)
+        {
+            return false;
+        }
+
+        BeginQuestions(0, questions, true);
+        return true;
+    }
+
+    private void BeginQuestions(int stageId, IEnumerable<QuestionTable> questions, bool bookmarkReview)
+    {
         StageId = stageId;
+        IsBookmarkReview = bookmarkReview;
         QuestionIndex = 0;
         CorrectAnswerCount = 0;
         _questions.Clear();
-        _questions.AddRange(questions.OrderBy(question => question.Id));
+        _questions.AddRange(questions);
         StartQuestion();
     }
 

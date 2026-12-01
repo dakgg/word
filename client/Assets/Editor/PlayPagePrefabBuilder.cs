@@ -5,7 +5,7 @@ using UnityEditor.AddressableAssets;
 using UnityEngine;
 using UnityEngine.UI;
 
-public static class PlayPagePrefabBuilder
+public static partial class PlayPagePrefabBuilder
 {
     private const string PrefabPath = "Assets/Graphic/UI/Prefab/View/PlayPage.prefab";
     private const string SpriteDirectory = "Assets/Graphic/UI/Sprite/";
@@ -26,6 +26,7 @@ public static class PlayPagePrefabBuilder
         var success = ImportSprite("play-success-panel@3x.png", new Vector4(36f, 36f, 36f, 36f));
         var failure = ImportSprite("play-failure-panel@3x.png", new Vector4(36f, 36f, 36f, 36f));
         var timer = ImportSprite("play-timer-fill@3x.png", Vector4.zero);
+        var bookmarkSaved = ImportSprite("confirm-panel@3x.png", new Vector4(48f, 48f, 48f, 48f));
         var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Graphic/UI/Fonts/NotoSansKR-Regular SDF.asset");
         PrepareFont(font);
         var root = new GameObject("PlayPage", typeof(RectTransform), typeof(Image));
@@ -43,8 +44,6 @@ public static class PlayPagePrefabBuilder
 
             Text("Heading", layout, font, "플레이", 24f, 33f, 220f, 36f, 24f, s_primary, true);
             var stage = Text("Stage", layout, font, "스테이지 01", 24f, 10f, 220f, 20f, 10f, s_muted);
-            var back = Button("BackButton", layout, panel, 268f, 25f, 68f, 44f, Color.white);
-            Text("Label", back.transform, font, "목록으로", 0f, 0f, 68f, 44f, 11f, s_text, false, TextAlignmentOptions.Center);
             var progress = Text("Progress", layout, font, "문제 01 / 10", 24f, 70f, 120f, 24f, 12f, s_muted);
             var time = Text("RemainingTime", layout, font, "남은 시간 00:05", 144f, 70f, 192f, 24f, 14f, s_text, true, TextAlignmentOptions.Right);
             var track = Rect("TimerTrack", layout, 24f, 100f, 312f, 4f);
@@ -62,6 +61,8 @@ public static class PlayPagePrefabBuilder
             fill.raycastTarget = false;
 
             Text("QuestionLabel", layout, font, "문제", 24f, 130f, 312f, 22f, 12f, s_muted, true);
+            var bookmark = Button("BookmarkButton", layout, panel, 264f, 120f, 72f, 44f, Color.white);
+            var bookmarkLabel = Text("Label", bookmark.transform, font, "북마크", 0f, 0f, 72f, 44f, 12f, s_primary, true, TextAlignmentOptions.Center);
             var question = Text("Question", layout, font, "대한민국의 국기 이름은 무엇일까요?", 24f, 160f, 312f, 68f, 22f, s_text, true, TextAlignmentOptions.TopLeft);
             question.enableAutoSizing = true;
             question.fontSizeMin = 15f;
@@ -141,7 +142,9 @@ public static class PlayPagePrefabBuilder
             Set(serialized, "_answerSprite", panel);
             Set(serialized, "_successSprite", success);
             Set(serialized, "_failureSprite", failure);
-            Set(serialized, "_backButton", back);
+            Set(serialized, "_bookmarkButton", bookmark);
+            Set(serialized, "_bookmarkText", bookmarkLabel);
+            Set(serialized, "_bookmarkSavedSprite", bookmarkSaved);
             Set(serialized, "_hintOffer", offer.gameObject);
             Set(serialized, "_hintAdButton", adButton);
             Set(serialized, "_helpPanel", help.gameObject);
@@ -150,6 +153,10 @@ public static class PlayPagePrefabBuilder
             Set(serialized, "_feedbackHeading", feedbackHeading);
             Set(serialized, "_feedbackTitle", feedbackTitle);
             Set(serialized, "_feedbackDetail", feedbackDetail);
+            Set(serialized, "_questionAnimation", QuestionEntry(layout));
+            Set(serialized, "_feedbackAnimation", Reveal(feedback.gameObject));
+            Set(serialized, "_hintAnimation", Reveal(help.gameObject));
+            Set(serialized, "_bookmarkAnimation", BookmarkPress(bookmark.gameObject));
             var buttons = serialized.FindProperty("_answerButtons");
             var texts = serialized.FindProperty("_answerTexts");
             var statuses = serialized.FindProperty("_answerStatusTexts");
@@ -205,8 +212,16 @@ public static class PlayPagePrefabBuilder
         text += "스테이지 플레이 목록으로 문제 남은 시간 힌트가 필요하신가요? "
             + "광고 버튼을 누르면 힌트를 볼 수 있어요. 광고 보고 힌트 보기 힌트를 참고해 답을 골라 보세요. "
             + "문제 성공 실패 정답이에요! 시간이 끝났어요! 아쉬워요! 다음 문제로 넘어갑니다. "
-            + "제한 시간 5초가 지났어요. 선택한 답이 정답과 달라요. 스테이지를 마쳤어요. 정답 오답 광고 영역 0123456789:/";
-        if (!font.TryAddCharacters(text, out var missing))
+            + "제한 시간 5초가 지났어요. 선택한 답이 정답과 달라요. 스테이지를 마쳤어요. 정답 오답 광고 영역 0123456789:/ "
+            + "북마크 저장됨 북마크한 문제 다시 풀기 나의 진행 스테이지 목록 완료 진행 중 시작 전 표시할 스테이지가 없습니다. 개 › Yes No 다시 풀까요?";
+        var characters = new string(text.Where(character => !char.IsControl(character) && !font.HasCharacter(character))
+            .Distinct().ToArray());
+        if (characters.Length == 0)
+        {
+            return;
+        }
+
+        if (!font.TryAddCharacters(characters, out var missing))
         {
             throw new System.InvalidOperationException($"Play font is missing characters: {missing}");
         }

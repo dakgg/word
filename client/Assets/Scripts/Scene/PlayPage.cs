@@ -42,7 +42,11 @@ public class PlayPage : PageView, IViewRemovedListener
     [SerializeField]
     private Sprite _failureSprite;
     [SerializeField]
-    private Button _backButton;
+    private Button _bookmarkButton;
+    [SerializeField]
+    private TMP_Text _bookmarkText;
+    [SerializeField]
+    private Sprite _bookmarkSavedSprite;
     [SerializeField]
     private GameObject _hintOffer;
     [SerializeField]
@@ -59,6 +63,14 @@ public class PlayPage : PageView, IViewRemovedListener
     private TMP_Text _feedbackTitle;
     [SerializeField]
     private TMP_Text _feedbackDetail;
+    [SerializeField]
+    private UIAnimation _questionAnimation;
+    [SerializeField]
+    private UIAnimation _feedbackAnimation;
+    [SerializeField]
+    private UIAnimation _hintAnimation;
+    [SerializeField]
+    private UIAnimation _bookmarkAnimation;
 
     private GameManager _game;
     private Rect _lastSafeArea;
@@ -86,7 +98,7 @@ public class PlayPage : PageView, IViewRemovedListener
         }
 
         _hintAdButton.onClick.AddListener(RequestHintAd);
-        _backButton.onClick.AddListener(ReturnToStages);
+        _bookmarkButton.onClick.AddListener(ToggleBookmark);
         _helpPanel.SetActive(false);
         _hintAdButton.interactable = false;
         UpdateLayout();
@@ -122,23 +134,41 @@ public class PlayPage : PageView, IViewRemovedListener
 
     public void OpenStage(int stageId)
     {
+        Subscribe();
+        _game.StartStage(stageId);
+        UpdateLayout();
+    }
+
+    public void OpenBookmarkedQuestions()
+    {
+        Subscribe();
+        if (!_game.StartBookmarkReview())
+        {
+            ReturnToStages();
+        }
+
+        UpdateLayout();
+    }
+
+    private void Subscribe()
+    {
         Unsubscribe();
         _game = GameManager.Instance;
         _game.QuestionChanged += ShowQuestion;
         _game.TimeChanged += ShowTime;
         _game.QuestionResolved += ShowResult;
         _game.StageFinished += OnStageFinished;
+        _game.BookmarksChanged += ShowBookmark;
         _hintAdAvailable = false;
-        _game.StartStage(stageId);
-        UpdateLayout();
     }
 
     private void ShowQuestion()
     {
         State = PlayPageState.Question;
-        _stageText.text = $"스테이지 {StageId:00}";
+        _stageText.text = _game.IsBookmarkReview ? "북마크 다시 풀기" : $"스테이지 {StageId:00}";
         _progressText.text = $"문제 {QuestionIndex + 1:00} / {QuestionCount:00}";
         _questionText.text = CurrentQuestion.Question;
+        ShowBookmark();
         _helpPanel.SetActive(false);
         _hintText.text = string.Empty;
         _feedbackPanel.gameObject.SetActive(false);
@@ -157,6 +187,8 @@ public class PlayPage : PageView, IViewRemovedListener
             _answerTexts[i].rectTransform.sizeDelta = new Vector2(130f, 40f);
             _answerStatusTexts[i].gameObject.SetActive(false);
         }
+
+        _questionAnimation.ShowAnimation();
     }
 
     public void SelectAnswer(int answerIndex)
@@ -165,6 +197,25 @@ public class PlayPage : PageView, IViewRemovedListener
         {
             _game.SubmitAnswer(answerIndex);
         }
+    }
+
+    public void ToggleBookmark()
+    {
+        if (_game != null && CurrentQuestion != null && IsViewActive && IsViewFocused)
+        {
+            _game.ToggleBookmark(CurrentQuestion.Id);
+            _bookmarkAnimation.ShowAnimation();
+        }
+    }
+
+    private void ShowBookmark()
+    {
+        var bookmarked = _game != null && CurrentQuestion != null && _game.IsBookmarked(CurrentQuestion.Id);
+        _bookmarkButton.image.sprite = bookmarked ? _bookmarkSavedSprite : _answerSprite;
+        _bookmarkButton.image.pixelsPerUnitMultiplier = bookmarked ? 16f / 12f : 1f;
+        _bookmarkButton.image.color = bookmarked ? new Color32(37, 99, 235, 255) : Color.white;
+        _bookmarkText.text = bookmarked ? "저장됨" : "북마크";
+        _bookmarkText.color = bookmarked ? Color.white : new Color32(37, 99, 235, 255);
     }
 
     private void ShowTime(float seconds, float totalSeconds)
@@ -189,6 +240,7 @@ public class PlayPage : PageView, IViewRemovedListener
         _feedbackDetail.text = success ? (QuestionIndex == QuestionCount - 1 ? "스테이지를 마쳤어요." : "다음 문제로 넘어갑니다.")
             : timedOut ? "제한 시간 5초가 지났어요." : "선택한 답이 정답과 달라요.";
         _feedbackHeading.color = _feedbackTitle.color = _feedbackDetail.color = color;
+        _feedbackAnimation.ShowAnimation();
         foreach (var button in _answerButtons)
         {
             button.interactable = false;
@@ -244,6 +296,7 @@ public class PlayPage : PageView, IViewRemovedListener
         _hintOffer.SetActive(false);
         _feedbackPanel.gameObject.SetActive(false);
         _helpPanel.SetActive(true);
+        _hintAnimation.ShowAnimation();
         return true;
     }
 
@@ -291,6 +344,7 @@ public class PlayPage : PageView, IViewRemovedListener
         _game.TimeChanged -= ShowTime;
         _game.QuestionResolved -= ShowResult;
         _game.StageFinished -= OnStageFinished;
+        _game.BookmarksChanged -= ShowBookmark;
         _game = null;
     }
 

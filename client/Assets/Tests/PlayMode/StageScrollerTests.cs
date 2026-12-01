@@ -1,5 +1,7 @@
 using System.Collections;
+using System.IO;
 using System.Linq;
+using Dakgg.UI;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
@@ -14,6 +16,8 @@ public class StageScrollerTests
     [UnitySetUp]
     public IEnumerator OpenStages()
     {
+        TableData.SetTableData(TableLoader.LoadDirectory(Path.Combine(Application.dataPath, "Data"), "ko"));
+        GameManager.Instance.StopStage();
         yield return SceneManager.LoadSceneAsync("GameScene");
         var deadline = Time.realtimeSinceStartup + 10f;
         while (_page == null && Time.realtimeSinceStartup < deadline)
@@ -37,9 +41,12 @@ public class StageScrollerTests
             Assert.That(label.font, Is.Not.Null, label.name);
             Assert.That(label.font.HasCharacters(label.text), Is.True, label.text);
         }
-        var heading = _page.transform.Find("StagesLayout/Heading").GetComponent<TMP_Text>();
+        var heading = _page.transform.Find("SafeArea/StagesLayout/Heading").GetComponent<TMP_Text>();
         heading.ForceMeshUpdate();
         Assert.That(heading.textInfo.characterCount, Is.EqualTo("스테이지".Length));
+        var progress = _page.transform.Find("SafeArea/StagesLayout/ProgressPanel/Progress").GetComponent<TMP_Text>();
+        progress.ForceMeshUpdate();
+        Assert.That(progress.textInfo.meshInfo.Sum(mesh => mesh.vertexCount), Is.GreaterThan(0), "Progress count must be visible.");
         yield return null;
         LogAssert.NoUnexpectedReceived();
     }
@@ -48,18 +55,20 @@ public class StageScrollerTests
     public IEnumerator ScrollingReusesCellsAndReachesLastStage()
     {
         var scroller = _page.StageScroller;
-        Assert.That(scroller.CellData.Count, Is.EqualTo(12));
+        var stageCount = TableData.Current.Questions.SubDictionary.Count;
+        Assert.That(scroller.CellData.Count, Is.EqualTo(stageCount));
+        Assert.That(scroller.DefaultCellSize, Is.EqualTo(new Vector2(312f, 44f)));
         var initial = scroller.GetComponentsInChildren<StageCell>();
-        Assert.That(initial.Length, Is.GreaterThan(0).And.LessThan(12));
+        Assert.That(initial.Length, Is.GreaterThan(0).And.LessThan(stageCount));
         Assert.That(initial.Min(cell => cell.Item.Id), Is.EqualTo(1));
         scroller.ScrollRect.verticalNormalizedPosition = 0f;
         yield return null;
         yield return null;
         var last = scroller.GetComponentsInChildren<StageCell>();
-        Assert.That(last.Max(cell => cell.Item.Id), Is.EqualTo(12));
+        Assert.That(last.Max(cell => cell.Item.Id), Is.EqualTo(TableData.Current.Questions.SubDictionary.Keys.Max()));
         Assert.That(last.Any(cell => initial.Contains(cell)), Is.True, "Visible cells must be reused.");
 
-        var layout = _page.transform.Find("StagesLayout");
+        var layout = _page.transform.Find("SafeArea/StagesLayout");
         var viewport = scroller.ScrollRect.viewport;
         var banner = (RectTransform)layout.Find("BannerPlaceholder");
         var viewportCorners = new Vector3[4];
@@ -71,22 +80,27 @@ public class StageScrollerTests
     }
 
     [UnityTest]
-    public IEnumerator ContinueAndCellClickPublishCorrectStageWithoutChangingProgress()
+    public IEnumerator CellClickPublishesCorrectStageWithoutChangingProgress()
     {
         StageListItem selected = null;
         _page.StageSelected += item => selected = item;
-        _page.ContinueStage();
-        Assert.That(selected.Id, Is.EqualTo(3));
-        Assert.That(selected.State, Is.EqualTo(StageState.InProgress));
         var cell = _page.StageScroller.GetComponentsInChildren<StageCell>().First();
         cell.OnPointerClick(new PointerEventData(EventSystem.current));
         Assert.That(selected, Is.SameAs(cell.Item));
-        Assert.That(_page.StageScroller.CellData.Count(item => item.State == StageState.Completed), Is.EqualTo(2));
-        yield return null;
+        Assert.That(_page.StageScroller.CellData.Count(item => item.State == StageState.Completed), Is.Zero);
+        var deadline = Time.realtimeSinceStartup + 10f;
+        PlayPage play;
+        while (!ViewManager.TryGetActive(out play) && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+
+        Assert.That(play, Is.Not.Null);
+        Assert.That(play.StageId, Is.EqualTo(selected.Id));
     }
 
     [UnityTest]
-    public IEnumerator ReplacingStagesWithEmptyListClearsCellsAndDisablesContinue()
+    public IEnumerator ReplacingStagesWithEmptyListClearsCellsAndShowsEmptyState()
     {
         StageListItem selected = null;
         _page.StageSelected += item => selected = item;
@@ -95,18 +109,32 @@ public class StageScrollerTests
         _page.ContinueStage();
         Assert.That(selected, Is.Null);
         Assert.That(_page.StageScroller.GetComponentsInChildren<StageCell>(), Is.Empty);
-        var layout = _page.transform.Find("StagesLayout");
-        Assert.That(layout.Find("ContinueButton").GetComponent<UnityEngine.UI.Button>().interactable, Is.False);
+        var layout = _page.transform.Find("SafeArea/StagesLayout");
+        Assert.That(layout.Find("ContinueButton"), Is.Null);
+        Assert.That(layout.Find("HomeButton"), Is.Null);
         Assert.That(layout.Find("StageScroller/Viewport/EmptyState").gameObject.activeSelf, Is.True);
-        Assert.That(layout.Find("ProgressPanel/Example").gameObject.activeSelf, Is.False);
     }
 
     [UnityTearDown]
     public IEnumerator CloseStages()
     {
+        if (ViewManager.TryGetActive<PlayPage>(out var play))
+        {
+            play.ReturnToStages();
+        }
+
+        GameManager.Instance.StopStage();
         _page = null;
         var cleanup = SceneManager.CreateScene("StageScrollerTestCleanup");
         SceneManager.SetActiveScene(cleanup);
         yield return SceneManager.UnloadSceneAsync("GameScene");
+        var manager = Object.FindFirstObjectByType<ViewManager>();
+        if (manager != null)
+        {
+            Object.Destroy(manager.gameObject);
+        }
+
+        TableData.SetTableData(null);
+        yield return null;
     }
 }

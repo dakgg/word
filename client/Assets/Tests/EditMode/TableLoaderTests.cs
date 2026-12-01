@@ -69,13 +69,15 @@ public class TableLoaderTests
     [Test]
     public void QuestionTableLoadsTranslatedArraysAndStageDictionaries()
     {
-        var files = Files("base", "id,stage\n1,7\n2,7\n");
+        var files = Files("base", "id,stage,order\n1,7,2\n2,7,1\n");
         files.LocalizedTables = new Dictionary<string, string>
         {
             ["base"] = "id,question,answer,hint\n1,문제,\"정답,오답\",힌트\n2,,,\n"
         };
         var data = new TableData(files);
         Assert.That(data.Questions.Get(1).Question, Is.EqualTo("문제"));
+        Assert.That(data.Questions.Get(1).Order, Is.EqualTo(2));
+        Assert.That(data.Questions.Get(2).Order, Is.EqualTo(1));
         Assert.That(data.Questions.Get("1").Answers, Is.EqualTo(new[] { "정답", "오답" }));
         Assert.That(data.Questions.Get(2).Answers, Is.Empty);
         Assert.That(data.Questions.Get(7, 1).Hint, Is.EqualTo("힌트"));
@@ -87,17 +89,28 @@ public class TableLoaderTests
         Assert.That(TableData.Current, Is.SameAs(data));
     }
 
-    [Test]
-    public void ExportedQuestionsHaveTenQuestionsPerStage()
+    [TestCase("ko")]
+    [TestCase("en")]
+    [TestCase("jp")]
+    public void ExportedQuestionsHaveTenQuestionsPerStage(string language)
     {
-        var data = TableLoader.LoadDirectory(Path.Combine(Application.dataPath, "Data"), "ko");
+        var data = TableLoader.LoadDirectory(Path.Combine(Application.dataPath, "Data"), language);
 
-        Assert.That(data.Questions.Count, Is.EqualTo(310));
-        Assert.That(data.Questions.SubDictionary.Keys.OrderBy(stage => stage), Is.EqualTo(Enumerable.Range(1, 31)));
+        Assert.That(data.Questions.Count, Is.EqualTo(500));
+        Assert.That(data.Questions.SubDictionary.Keys.OrderBy(stage => stage), Is.EqualTo(Enumerable.Range(1, 50)));
         foreach (var stage in data.Questions.SubDictionary)
         {
             Assert.That(stage.Value.Count, Is.EqualTo(10), $"Stage {stage.Key}");
             Assert.That(stage.Value.All(question => question.Stage == stage.Key), Is.True);
+            Assert.That(stage.Value.Select(question => question.Order).OrderBy(order => order),
+                Is.EqualTo(Enumerable.Range(1, 10)), $"Stage {stage.Key} order");
+            foreach (var question in stage.Value)
+            {
+                Assert.That(question.Answers.Length, Is.EqualTo(4), $"Question {question.Id}");
+                Assert.That(question.Answers.Distinct().Count(), Is.EqualTo(4), $"Question {question.Id}");
+                Assert.That(question.Question, Does.Not.Contain("H₂O"));
+                Assert.That(question.Answers.All(answer => !answer.Contains("H₂O")), Is.True);
+            }
         }
     }
 

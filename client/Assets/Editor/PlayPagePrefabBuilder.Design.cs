@@ -1,0 +1,237 @@
+using Dakgg.UI;
+using TMPro;
+using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEngine;
+using UnityEngine.UI;
+
+public static partial class PlayPagePrefabBuilder
+{
+    private const string StageCellPath = "Assets/Graphic/UI/Prefab/StageCell.prefab";
+    private const string GamePagePath = "Assets/Graphic/UI/Prefab/View/GamePage.prefab";
+    private const string ConfirmModalPath = "Assets/Graphic/UI/Prefab/View/ConfirmModal.prefab";
+
+    [MenuItem("Word/UI/Rebuild Design Prefabs")]
+    public static void BuildAll()
+    {
+        if (Application.isPlaying)
+        {
+            throw new System.InvalidOperationException("Rebuild design prefabs outside Play mode.");
+        }
+
+        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Graphic/UI/Fonts/NotoSansKR-Regular SDF.asset");
+        PrepareFont(font);
+        var panel = ImportSprite("play-panel@3x.png", new Vector4(36f, 36f, 36f, 36f));
+        var surface = ImportSprite("confirm-panel@3x.png", new Vector4(48f, 48f, 48f, 48f));
+        BuildStageCell(font, surface);
+        BuildStages(font, panel, surface);
+        BuildConfirmModal(font, panel, surface);
+        Build();
+        AssetDatabase.SaveAssets();
+    }
+
+    private static GameObject PageRoot(string name)
+    {
+        var root = new GameObject(name, typeof(RectTransform), typeof(Image));
+        root.layer = 5;
+        Stretch((RectTransform)root.transform);
+        root.GetComponent<Image>().color = s_canvas;
+        return root;
+    }
+
+    private static RectTransform DesignContent(GameObject root, string name)
+    {
+        var safeArea = Rect("SafeArea", root.transform, 0f, 0f, 0f, 0f);
+        Stretch(safeArea);
+        var layout = Rect(name, safeArea, 0f, 0f, 360f, 640f);
+        layout.anchorMin = layout.anchorMax = new Vector2(0.5f, 0.5f);
+        layout.pivot = new Vector2(0.5f, 0.5f);
+        layout.anchoredPosition = Vector2.zero;
+        var component = root.AddComponent<DesignLayout>();
+        var serialized = new SerializedObject(component);
+        Set(serialized, "_safeArea", safeArea);
+        Set(serialized, "_layout", layout);
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        return layout;
+    }
+
+    private static void BuildStageCell(TMP_FontAsset font, Sprite surface)
+    {
+        var root = new GameObject("StageCell", typeof(RectTransform), typeof(Image));
+        try
+        {
+            root.layer = 5;
+            var rect = (RectTransform)root.transform;
+            rect.sizeDelta = new Vector2(312f, 44f);
+            rect.pivot = new Vector2(0f, 1f);
+            var border = root.GetComponent<Image>();
+            border.sprite = surface;
+            border.type = Image.Type.Sliced;
+            border.pixelsPerUnitMultiplier = 16f / 12f;
+            border.color = new Color32(198, 198, 200, 255);
+            var inset = Rect("Surface", root.transform, 1f, 1f, 310f, 42f).gameObject.AddComponent<Image>();
+            inset.sprite = surface;
+            inset.type = Image.Type.Sliced;
+            inset.pixelsPerUnitMultiplier = 16f / 11f;
+            inset.raycastTarget = false;
+            var number = Text("Number", root.transform, font, "01", 14f, 0f, 34f, 44f, 15f, s_muted, true);
+            var title = Text("Title", root.transform, font, "스테이지 01", 52f, 0f, 142f, 44f, 13f, s_text, true);
+            var state = Text("State", root.transform, font, "시작 전 ›", 194f, 0f, 102f, 44f, 11f, s_muted, false, TextAlignmentOptions.Right);
+            var cell = root.AddComponent<StageCell>();
+            var serialized = new SerializedObject(cell);
+            Set(serialized, "_numberText", number);
+            Set(serialized, "_titleText", title);
+            Set(serialized, "_stateText", state);
+            Set(serialized, "_border", border);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, StageCellPath);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    private static void BuildStages(TMP_FontAsset font, Sprite panel, Sprite surface)
+    {
+        var root = PageRoot("GamePage");
+        try
+        {
+            var layout = DesignContent(root, "StagesLayout");
+            Text("Heading", layout, font, "스테이지", 24f, 35f, 312f, 36f, 24f, s_text, true);
+            var progressPanel = Rect("ProgressPanel", layout, 24f, 88f, 312f, 88f);
+            var progressImage = progressPanel.gameObject.AddComponent<Image>();
+            progressImage.sprite = panel;
+            progressImage.type = Image.Type.Sliced;
+            progressImage.raycastTarget = false;
+            Text("Label", progressPanel, font, "나의 진행", 16f, 11f, 280f, 25f, 12f, s_muted);
+            var progress = Text("Progress", progressPanel, font, "0 / 50 완료", 16f, 29f, 280f, 38f, 23f, s_text, true);
+            var progressTrack = Rect("ProgressTrack", progressPanel, 16f, 69f, 280f, 4f);
+            var trackImage = progressTrack.gameObject.AddComponent<Image>();
+            trackImage.sprite = surface;
+            trackImage.type = Image.Type.Sliced;
+            trackImage.pixelsPerUnitMultiplier = 8f;
+            trackImage.color = new Color32(198, 198, 200, 255);
+            trackImage.raycastTarget = false;
+            var fill = Rect("Fill", progressTrack, 0f, 0f, 280f, 4f).gameObject.AddComponent<Image>();
+            fill.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDirectory + "play-timer-fill@3x.png");
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fill.fillAmount = 0f;
+            fill.color = s_primary;
+            fill.raycastTarget = false;
+
+            var replay = Button("BookmarkReplayButton", layout, panel, 24f, 192f, 312f, 48f, s_primary);
+            replay.interactable = false;
+            Text("Label", replay.transform, font, "북마크한 문제 다시 풀기", 16f, 0f, 230f, 48f, 13f, Color.white, true);
+            var count = Text("Count", replay.transform, font, "0개 ›", 246f, 0f, 50f, 48f, 12f, Color.white, true, TextAlignmentOptions.Right);
+            Text("ListHeading", layout, font, "스테이지 목록", 24f, 250f, 312f, 30f, 15f, s_text, true);
+
+            var scroll = Rect("StageScroller", layout, 24f, 286f, 312f, 268f);
+            var scrollRect = scroll.gameObject.AddComponent<ScrollRect>();
+            var viewport = Rect("Viewport", scroll, 0f, 0f, 312f, 268f);
+            Stretch(viewport);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var viewportImage = viewport.gameObject.AddComponent<Image>();
+            viewportImage.color = Color.clear;
+            var content = Rect("Content", viewport, 0f, 0f, 312f, 0f);
+            scrollRect.viewport = viewport;
+            scrollRect.content = content;
+            scrollRect.horizontal = false;
+            scrollRect.vertical = true;
+            scrollRect.movementType = ScrollRect.MovementType.Clamped;
+            scrollRect.scrollSensitivity = 30f;
+            var empty = Text("EmptyState", viewport, font, "표시할 스테이지가 없습니다.", 0f, 0f, 312f, 268f, 12f, s_muted, false, TextAlignmentOptions.Center);
+            empty.gameObject.SetActive(false);
+            var scroller = scroll.gameObject.AddComponent<StageScroller>();
+            var serializedScroller = new SerializedObject(scroller);
+            serializedScroller.FindProperty("m_ScrollDirection").enumValueIndex = (int)Direction.Vertical;
+            serializedScroller.FindProperty("m_StartPoint").enumValueIndex = (int)StartPoint.TopLeft;
+            serializedScroller.FindProperty("m_DefaultCellSize").vector2Value = new Vector2(312f, 44f);
+            serializedScroller.FindProperty("m_CellCountPerLine").intValue = 1;
+            serializedScroller.FindProperty("m_Spacing").vector2Value = new Vector2(0f, 8f);
+            serializedScroller.FindProperty("m_CenterAlign").boolValue = false;
+            var padding = serializedScroller.FindProperty("m_ContentPadding");
+            padding.FindPropertyRelative("m_Left").intValue = 0;
+            padding.FindPropertyRelative("m_Right").intValue = 0;
+            padding.FindPropertyRelative("m_Top").intValue = 0;
+            padding.FindPropertyRelative("m_Bottom").intValue = 0;
+            Set(serializedScroller, "m_CellTemplate", AssetDatabase.LoadAssetAtPath<GameObject>(StageCellPath).GetComponent<StageCell>());
+            serializedScroller.ApplyModifiedPropertiesWithoutUndo();
+            Banner(layout, font);
+
+            var page = root.AddComponent<GamePage>();
+            var serialized = new SerializedObject(page);
+            Set(serialized, "_stageScroller", scroller);
+            Set(serialized, "_progressText", progress);
+            Set(serialized, "_progressFill", fill);
+            Set(serialized, "_emptyState", empty.gameObject);
+            Set(serialized, "_bookmarkReplayButton", replay);
+            Set(serialized, "_bookmarkCountText", count);
+            StageEntry(root, layout);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, GamePagePath);
+            RegisterView(GamePagePath, "GamePage@View");
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    private static void BuildConfirmModal(TMP_FontAsset font, Sprite panel, Sprite surface)
+    {
+        var root = PageRoot("ConfirmModal");
+        try
+        {
+            root.GetComponent<Image>().color = new Color(28f / 255f, 28f / 255f, 30f / 255f, 0.44f);
+            var layout = DesignContent(root, "ModalLayout");
+            var dialog = Rect("Panel", layout, 24f, 204f, 312f, 224f);
+            var image = dialog.gameObject.AddComponent<Image>();
+            image.sprite = surface;
+            image.type = Image.Type.Sliced;
+            var title = Text("Title", dialog, font, "북마크 다시 풀기", 20f, 15f, 272f, 36f, 20f, s_text, true);
+            var body = Text("Body", dialog, font, "북마크한 문제 12개를\n다시 풀까요?", 20f, 61f, 272f, 72f, 15f, s_text, false, TextAlignmentOptions.TopLeft);
+            var no = Button("NoButton", dialog, panel, 20f, 152f, 128f, 48f, Color.white);
+            Text("Label", no.transform, font, "No", 0f, 0f, 128f, 48f, 15f, s_muted, true, TextAlignmentOptions.Center);
+            var yes = Button("YesButton", dialog, surface, 164f, 152f, 128f, 48f, s_primary);
+            yes.image.pixelsPerUnitMultiplier = 16f / 12f;
+            Text("Label", yes.transform, font, "Yes", 0f, 0f, 128f, 48f, 15f, Color.white, true, TextAlignmentOptions.Center);
+            var modal = root.AddComponent<ConfirmModal>();
+            var serialized = new SerializedObject(modal);
+            Set(serialized, "_titleText", title);
+            Set(serialized, "_bodyText", body);
+            Set(serialized, "_noButton", no);
+            Set(serialized, "_yesButton", yes);
+            var entry = ModalEntry(root, out var close);
+            Set(serialized, "_openAnimation", entry);
+            Set(serialized, "_closeClip", close);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, ConfirmModalPath);
+            RegisterView(ConfirmModalPath, "ConfirmModal@View");
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    private static void Banner(Transform layout, TMP_FontAsset font)
+    {
+        var banner = Rect("BannerPlaceholder", layout, 0f, 566f, 360f, 50f);
+        var image = banner.gameObject.AddComponent<Image>();
+        image.color = new Color32(230, 230, 235, 255);
+        image.raycastTarget = false;
+        Text("Label", banner, font, "광고 영역", 0f, 0f, 360f, 50f, 11f, s_muted, false, TextAlignmentOptions.Center);
+    }
+
+    private static void RegisterView(string path, string address)
+    {
+        var settings = AddressableAssetSettingsDefaultObject.Settings;
+        var entry = settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), settings.FindGroup("View"));
+        entry.address = address;
+        entry.SetLabel("$View", true);
+        EditorUtility.SetDirty(settings);
+    }
+}

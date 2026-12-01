@@ -30,7 +30,7 @@ var answers = question.Answers;
 var stage = data.Questions.SubDictionary[question.Stage];
 ```
 
-`Assets/Data/base.csv`의 `id,stage`와 `Assets/Data/ko/base.csv`의 `id,question,answer,hint`를 병합합니다. `_support_.txt`는 `TableLoader.GetSupportedLanguages(directory)`로 읽습니다. 언어를 생략하면 공통 CSV만 읽습니다.
+`Assets/Data/base.csv`의 `id,stage,order`와 `Assets/Data/ko/base.csv`의 `id,question,answer,hint`를 병합합니다. `_support_.txt`는 `TableLoader.GetSupportedLanguages(directory)`로 읽습니다. 언어를 생략하면 공통 CSV만 읽습니다.
 
 플레이어 빌드의 `Assets/Data`는 일반 파일 경로로 접근할 수 없습니다. Inspector 참조나 Addressables 등으로 얻은 `TextAsset`을 전달합니다. 언어 폴더를 재귀적으로 섞어서 전달하지 말고 공통/선택 언어 목록을 각각 전달합니다.
 
