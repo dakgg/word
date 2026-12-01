@@ -10,7 +10,7 @@ public partial class TableData
     {
         if (_csvFiles.ContainsKey("base"))
         {
-            Questions = BuildTableDictionaryWithSubKey<QuestionTable, int>("base", row => row.Group);
+            Questions = BuildTableDictionaryWithSubKey<QuestionTable, int>("base", row => row.Stage);
         }
     }
 }

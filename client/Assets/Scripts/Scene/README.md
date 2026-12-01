@@ -2,9 +2,9 @@
 
 `GamePage.prefab`은 기획의 STAGES 초안을 표시합니다. `StageScroller`는 `com.dakgg.ui` 0.4.0의 `ReuseScroller<StageListItem, StageCell>`을 상속하고, `StageCell.prefab`을 재사용합니다. 상단 요약·이어하기, 목록 하단 안내와 배너 자리는 고정되고 행만 세로 스크롤됩니다.
 
-프리팹의 `_previewStages` 12개는 이미지와 같은 상태 비교용 예시입니다. 완료 2개와 진행 중 1개를 실제 사용자 진행으로 저장하지 않습니다. 기존 문제 테이블의 `group`을 스테이지로 해석하는 규칙도 추가하지 않았습니다.
+`GamePage`는 `TableData.Current.Questions`의 `stage`별 하위 사전을 사용해 스테이지를 번호순으로 표시합니다. 현재 데이터는 31개 스테이지에 문제 10개씩 배정되어 있습니다. 진행 데이터 연결 전 초기 상태는 모두 `NotStarted`입니다.
 
-실제 스테이지·진행 데이터를 준비한 후 다음 API로 교체합니다. 빈 목록은 안내 문구를 표시하고 이어하기 버튼을 비활성화합니다.
+실제 진행 데이터가 준비되면 다음 API로 교체합니다. 빈 목록은 이어하기 버튼을 비활성화합니다.
 
 ```csharp
 page.SetStages(stages);

@@ -59,7 +59,7 @@ public class TableLoaderTests
     [Test]
     public void LocalizedRowsJoinByKeyRatherThanRowOrder()
     {
-        var rows = TableCsvUtils.MergeCsv("id,group\n1,7\n2,8\n", "id,question\n2,둘\n1,하나\n");
+        var rows = TableCsvUtils.MergeCsv("id,stage\n1,7\n2,8\n", "id,question\n2,둘\n1,하나\n");
         Assert.That(rows[0].Value<string>("question"), Is.EqualTo("하나"));
         Assert.That(rows[1].Value<string>("question"), Is.EqualTo("둘"));
         Assert.Throws<InvalidDataException>(() => TableCsvUtils.MergeCsv("id\n1", "id,text\n2,x"));
@@ -67,9 +67,9 @@ public class TableLoaderTests
     }
 
     [Test]
-    public void QuestionTableLoadsTranslatedArraysAndGroupedDictionaries()
+    public void QuestionTableLoadsTranslatedArraysAndStageDictionaries()
     {
-        var files = Files("base", "id,group\n1,7\n2,7\n");
+        var files = Files("base", "id,stage\n1,7\n2,7\n");
         files.LocalizedTables = new Dictionary<string, string>
         {
             ["base"] = "id,question,answer,hint\n1,문제,\"정답,오답\",힌트\n2,,,\n"
@@ -85,6 +85,20 @@ public class TableLoaderTests
         Assert.That(data.Questions.TryGet((string)null, out _), Is.False);
         TableData.SetTableData(data);
         Assert.That(TableData.Current, Is.SameAs(data));
+    }
+
+    [Test]
+    public void ExportedQuestionsHaveTenQuestionsPerStage()
+    {
+        var data = TableLoader.LoadDirectory(Path.Combine(Application.dataPath, "Data"), "ko");
+
+        Assert.That(data.Questions.Count, Is.EqualTo(310));
+        Assert.That(data.Questions.SubDictionary.Keys.OrderBy(stage => stage), Is.EqualTo(Enumerable.Range(1, 31)));
+        foreach (var stage in data.Questions.SubDictionary)
+        {
+            Assert.That(stage.Value.Count, Is.EqualTo(10), $"Stage {stage.Key}");
+            Assert.That(stage.Value.All(question => question.Stage == stage.Key), Is.True);
+        }
     }
 
     [Test]
@@ -106,7 +120,7 @@ public class TableLoaderTests
     [Test]
     public void DuplicateIntegerAndStringKeysAreRejected()
     {
-        Assert.Throws<InvalidDataException>(() => new TableData(Files("base", "id,group\n1,1\n1,2")));
+        Assert.Throws<InvalidDataException>(() => new TableData(Files("base", "id,stage\n1,1\n1,2")));
         var rows = new List<NamedRow> { new NamedRow { Id = 1, Sid = "same" }, new NamedRow { Id = 2, Sid = "same" } };
         Assert.Throws<InvalidDataException>(() => new TableData.TableDictionary<NamedRow>(rows, null));
         var context = new TableTestContext(false, false, true);
@@ -149,7 +163,7 @@ public class TableLoaderTests
     [Test]
     public void DeserializedCallbacksRunAfterAllTablesAreBuiltAndSupportLazyValidation()
     {
-        var files = Files("base", "id,group\n1,1");
+        var files = Files("base", "id,stage\n1,1");
         files.Tables.Add("callbacks", "Id,Name\n1,callback");
         var context = new TableTestContext(false, false, true);
         TableData.TestContext = context;
@@ -189,7 +203,7 @@ public class TableLoaderTests
         Directory.CreateDirectory(Path.Combine(dir, "ko"));
         try
         {
-            File.WriteAllText(Path.Combine(dir, "base.csv"), "id,group\n1,1");
+            File.WriteAllText(Path.Combine(dir, "base.csv"), "id,stage\n1,1");
             File.WriteAllText(Path.Combine(dir, "ko/base.csv"), "id,question,answer,hint\n1,질문,정답,힌트");
             File.WriteAllText(Path.Combine(dir, "_support_.txt"), "[\"ko\"]");
             Assert.That(TableLoader.LoadDirectory(dir, "ko").Questions.Get(1).Question, Is.EqualTo("질문"));
@@ -205,7 +219,7 @@ public class TableLoaderTests
     [Test, Category("UnityOnly")]
     public void TextAssetLoaderWorksWithoutFilesystemAccess()
     {
-        var common = new TextAsset("id,group\n1,1") { name = "base" };
+        var common = new TextAsset("id,stage\n1,1") { name = "base" };
         var localized = new TextAsset("id,question\n1,질문") { name = "base" };
         try
         {

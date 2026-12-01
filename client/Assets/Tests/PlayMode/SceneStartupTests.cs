@@ -20,6 +20,21 @@ public class SceneStartupTests
         yield return SceneManager.LoadSceneAsync("LogoScene");
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("LogoScene"));
         var deadline = Time.realtimeSinceStartup + 20f;
+        LogoPage logo = null;
+        while (logo == null && Time.realtimeSinceStartup < deadline)
+        {
+            logo = Object.FindFirstObjectByType<LogoPage>();
+            yield return null;
+        }
+
+        Assert.That(logo, Is.Not.Null);
+        yield return new WaitForSecondsRealtime(1f);
+        var logoImage = logo.transform.Find("Logo").GetComponent<Image>();
+        Assert.That(logoImage.sprite, Is.Not.Null);
+        Assert.That(logoImage.sprite.name, Is.EqualTo("logo_2"));
+        Assert.That(logoImage.preserveAspect, Is.True);
+        Assert.That(logoImage.rectTransform.rect.width, Is.EqualTo(800f));
+        Assert.That(logoImage.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f).Within(0.01f));
         while (SceneManager.GetActiveScene().name != "TitleScene" && Time.realtimeSinceStartup < deadline)
         {
             yield return null;
@@ -61,6 +76,17 @@ public class SceneStartupTests
 
         Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("GameScene"));
         Assert.That(TableData.Current, Is.SameAs(data));
+        GamePage game = null;
+        while (game == null && Time.realtimeSinceStartup < deadline)
+        {
+            game = Object.FindFirstObjectByType<GamePage>();
+            yield return null;
+        }
+
+        Assert.That(game, Is.Not.Null);
+        Assert.That(game.StageScroller.CellData.Select(stage => stage.Id),
+            Is.EqualTo(data.Questions.SubDictionary.Keys.OrderBy(stage => stage)));
+        Assert.That(game.StageScroller.CellData.All(stage => stage.State == StageState.NotStarted), Is.True);
         LogAssert.NoUnexpectedReceived();
     }
 

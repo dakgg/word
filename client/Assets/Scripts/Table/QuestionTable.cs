@@ -10,8 +10,8 @@ public class QuestionTable : TableData.KeyBase<QuestionTable>
         private set;
     }
 
-    [JsonProperty("group")]
-    public int Group
+    [JsonProperty("stage")]
+    public int Stage
     {
         get;
         private set;

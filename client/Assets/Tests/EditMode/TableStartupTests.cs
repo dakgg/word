@@ -30,7 +30,7 @@ public class TableStartupTests
     [UnityTest]
     public IEnumerator AsyncLoaderSnapshotsAssetsBeforeBackgroundParsing()
     {
-        var common = new TextAsset("id,group\n1,7") { name = "base" };
+        var common = new TextAsset("id,stage\n1,7") { name = "base" };
         var localized = new TextAsset("id,question,answer\n1,질문,정답") { name = "base" };
         var current = TableData.Current;
         var task = TableLoader.LoadAsync(new[] { common }, new[] { localized });
@@ -42,7 +42,7 @@ public class TableStartupTests
         }
 
         Assert.That(task.IsFaulted, Is.False, task.Exception?.ToString());
-        Assert.That(task.Result.Questions.Get(1).Group, Is.EqualTo(7));
+        Assert.That(task.Result.Questions.Get(1).Stage, Is.EqualTo(7));
         Assert.That(task.Result.Questions.Get(1).Question, Is.EqualTo("질문"));
         Assert.That(task.Result.Questions.Get(1).Answers, Is.EqualTo(new[] { "정답" }));
         Assert.That(TableData.Current, Is.SameAs(current), "Only the title publishes successful data.");
@@ -51,7 +51,7 @@ public class TableStartupTests
     [UnityTest]
     public IEnumerator InvalidAsyncTableFaultsWithoutPublishingPartialData()
     {
-        var common = new TextAsset("id,group\n1,1\n1,2") { name = "base" };
+        var common = new TextAsset("id,stage\n1,1\n1,2") { name = "base" };
         var current = TableData.Current;
         var task = TableLoader.LoadAsync(new[] { common });
         UnityEngine.Object.DestroyImmediate(common);
