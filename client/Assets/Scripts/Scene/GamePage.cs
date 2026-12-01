@@ -17,10 +17,6 @@ public class GamePage : PageView
     [SerializeField]
     private Image _progressFill;
     [SerializeField]
-    private Button _continueButton;
-    [SerializeField]
-    private TMP_Text _continueText;
-    [SerializeField]
     private GameObject _progressExample;
     [SerializeField]
     private GameObject _scrollHint;
@@ -34,7 +30,6 @@ public class GamePage : PageView
     private void Start()
     {
         _stageScroller.StageSelected += OnStageSelected;
-        _continueButton.onClick.AddListener(ContinueStage);
 
         var stages = TableData.Current?.Questions?.SubDictionary.Keys
             .OrderBy(stage => stage)
@@ -57,10 +52,8 @@ public class GamePage : PageView
         _continueStage = items.FirstOrDefault(stage => stage.State == StageState.InProgress)
             ?? items.FirstOrDefault(stage => stage.State == StageState.NotStarted)
             ?? items.FirstOrDefault();
-        _continueButton.interactable = _continueStage != null;
         var action = _continueStage?.State == StageState.InProgress ? "이어하기"
             : _continueStage?.State == StageState.Completed ? "다시 풀기" : "시작하기";
-        _continueText.text = _continueStage == null ? "스테이지 없음" : $"스테이지 {_continueStage.Id:00} {action}";
     }
 
     public void ContinueStage()

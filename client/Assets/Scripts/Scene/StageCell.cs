@@ -12,8 +12,6 @@ public class StageCell : ReuseCell<StageListItem>
     [SerializeField]
     private TMP_Text _stateText;
     [SerializeField]
-    private TMP_Text _arrowText;
-    [SerializeField]
     private Image _border;
 
     private StageListItem _item;
@@ -47,7 +45,6 @@ public class StageCell : ReuseCell<StageListItem>
     {
         var highlighted = selected || _item?.State == StageState.InProgress;
         _numberText.color = highlighted ? s_primary : s_muted;
-        _arrowText.color = _numberText.color;
         _border.color = highlighted ? s_primary : s_border;
     }
 }

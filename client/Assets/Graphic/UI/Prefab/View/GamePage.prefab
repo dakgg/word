@@ -367,12 +367,12 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 5397885740538948992, guid: d8841ab81aaaf47249348aae45fe7b01, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 97c7aee776df4c5b9425d5e061b35861, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 0
-  m_FillAmount: 0.43
+  m_FillAmount: 0.979
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
@@ -491,7 +491,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 16, y: -12}
-  m_SizeDelta: {x: 230, y: 24}
+  m_SizeDelta: {x: 260.6, y: 62}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1237159319777278179
 CanvasRenderer:
@@ -548,8 +548,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 12
-  m_fontSizeBase: 12
+  m_fontSize: 20
+  m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 10
@@ -685,8 +685,6 @@ MonoBehaviour:
   _stageScroller: {fileID: 1084389037568790028}
   _progressText: {fileID: 2678599462928891147}
   _progressFill: {fileID: 2237543267471859968}
-  _continueButton: {fileID: 0}
-  _continueText: {fileID: 0}
   _progressExample: {fileID: 0}
   _scrollHint: {fileID: 1640697817778061321}
 --- !u!1 &4005361357867191530
@@ -724,8 +722,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 16, y: -80}
-  m_SizeDelta: {x: 99.89, y: 4}
+  m_AnchoredPosition: {x: 16, y: -132}
+  m_SizeDelta: {x: 746.42, y: 22.6}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &8337655845040334864
 CanvasRenderer:
@@ -755,8 +753,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -757648067971215597, guid: d27febb0b81294b9f82a60840c89fa0a, type: 3}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: 97c7aee776df4c5b9425d5e061b35861, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -852,7 +850,7 @@ MonoBehaviour:
   m_StartPoint: 0
   m_CellTemplate: {fileID: 6372114901133428755, guid: c6b4b6e3e0cfa4921acf90b0d1380877, type: 3}
   m_PositionDeltaIndex: 0
-  m_DefaultCellSize: {x: 800, y: 64}
+  m_DefaultCellSize: {x: 800, y: 100}
   m_CellCountPerLine: 1
   m_Spacing: {x: 0, y: 8}
   m_ContentPadding:
@@ -972,7 +970,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 16, y: -32}
-  m_SizeDelta: {x: 230, y: 44}
+  m_SizeDelta: {x: 316, y: 103.1}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &4442310905209010479
 CanvasRenderer:
@@ -1029,8 +1027,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 24
-  m_fontSizeBase: 24
+  m_fontSize: 32.2
+  m_fontSizeBase: 32.2
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 10
