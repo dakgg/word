@@ -372,7 +372,7 @@ MonoBehaviour:
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 0
-  m_FillAmount: 0.979
+  m_FillAmount: 0.261
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
@@ -681,7 +681,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22f5b82687cfa484fbbf69c043176c52, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_OpenAnimationSets: []
   _stageScroller: {fileID: 1084389037568790028}
   _progressText: {fileID: 2678599462928891147}
   _progressFill: {fileID: 2237543267471859968}
@@ -753,8 +752,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 97c7aee776df4c5b9425d5e061b35861, type: 3}
-  m_Type: 0
+  m_Sprite: {fileID: -757648067971215597, guid: d27febb0b81294b9f82a60840c89fa0a, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -856,10 +855,11 @@ MonoBehaviour:
   m_ContentPadding:
     m_Left: 0
     m_Right: 0
-    m_Top: 0
-    m_Bottom: 0
+    m_Top: 10
+    m_Bottom: 10
   m_SortTransform: 0
   m_ResizeElement: 0
+  m_CenterAlign: 1
 --- !u!222 &486544238220540895
 CanvasRenderer:
   m_ObjectHideFlags: 0

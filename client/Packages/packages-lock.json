@@ -18,14 +18,14 @@
       "hash": "81542a7e86292b5c4c21b1782c5af23b567f45ce"
     },
     "com.dakgg.ui": {
-      "version": "https://github.com/dakgg/ui.git?path=/com.dakgg.ui#0.4.0",
+      "version": "https://github.com/dakgg/ui.git?path=/com.dakgg.ui#0.5.0",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.addressables": "1.19.19",
         "com.unity.inputsystem": "1.14.2"
       },
-      "hash": "694fb16520c9af3ea0acfa23b846995a25cde25c"
+      "hash": "ec0d88b3eab455ad973c953825ad493c6b623d3f"
     },
     "com.unity.2d.animation": {
       "version": "11.0.0",
