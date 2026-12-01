@@ -1,0 +1,278 @@
+using System.Linq;
+using TMPro;
+using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEngine;
+using UnityEngine.UI;
+
+public static class PlayPagePrefabBuilder
+{
+    private const string PrefabPath = "Assets/Graphic/UI/Prefab/View/PlayPage.prefab";
+    private const string SpriteDirectory = "Assets/Graphic/UI/Sprite/";
+    private static readonly Color s_canvas = new Color32(242, 242, 247, 255);
+    private static readonly Color s_primary = new Color32(37, 99, 235, 255);
+    private static readonly Color s_text = new Color32(28, 28, 30, 255);
+    private static readonly Color s_muted = new Color32(99, 99, 102, 255);
+
+    [MenuItem("Word/UI/Rebuild Play Page")]
+    public static void Build()
+    {
+        if (Application.isPlaying)
+        {
+            throw new System.InvalidOperationException("Build the PlayPage prefab outside Play mode.");
+        }
+
+        var panel = ImportSprite("play-panel@3x.png", new Vector4(36f, 36f, 36f, 36f));
+        var success = ImportSprite("play-success-panel@3x.png", new Vector4(36f, 36f, 36f, 36f));
+        var failure = ImportSprite("play-failure-panel@3x.png", new Vector4(36f, 36f, 36f, 36f));
+        var timer = ImportSprite("play-timer-fill@3x.png", Vector4.zero);
+        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Graphic/UI/Fonts/NotoSansKR-Regular SDF.asset");
+        PrepareFont(font);
+        var root = new GameObject("PlayPage", typeof(RectTransform), typeof(Image));
+        try
+        {
+            root.layer = 5;
+            Stretch((RectTransform)root.transform);
+            root.GetComponent<Image>().color = s_canvas;
+            var safeArea = Rect("SafeArea", root.transform, 0f, 0f, 0f, 0f);
+            Stretch(safeArea);
+            var layout = Rect("PlayLayout", safeArea, 0f, 0f, 360f, 640f);
+            layout.anchorMin = layout.anchorMax = new Vector2(0.5f, 0.5f);
+            layout.pivot = new Vector2(0.5f, 0.5f);
+            layout.anchoredPosition = Vector2.zero;
+
+            Text("Heading", layout, font, "플레이", 24f, 33f, 220f, 36f, 24f, s_primary, true);
+            var stage = Text("Stage", layout, font, "스테이지 01", 24f, 10f, 220f, 20f, 10f, s_muted);
+            var back = Button("BackButton", layout, panel, 268f, 25f, 68f, 44f, Color.white);
+            Text("Label", back.transform, font, "목록으로", 0f, 0f, 68f, 44f, 11f, s_text, false, TextAlignmentOptions.Center);
+            var progress = Text("Progress", layout, font, "문제 01 / 10", 24f, 70f, 120f, 24f, 12f, s_muted);
+            var time = Text("RemainingTime", layout, font, "남은 시간 00:05", 144f, 70f, 192f, 24f, 14f, s_text, true, TextAlignmentOptions.Right);
+            var track = Rect("TimerTrack", layout, 24f, 100f, 312f, 4f);
+            var trackImage = track.gameObject.AddComponent<Image>();
+            trackImage.sprite = timer;
+            trackImage.color = new Color32(198, 198, 200, 255);
+            trackImage.raycastTarget = false;
+            var fill = Rect("TimerFill", track, 0f, 0f, 312f, 4f).gameObject.AddComponent<Image>();
+            fill.sprite = timer;
+            fill.color = s_text;
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fill.fillAmount = 1f;
+            fill.raycastTarget = false;
+
+            Text("QuestionLabel", layout, font, "문제", 24f, 130f, 312f, 22f, 12f, s_muted, true);
+            var question = Text("Question", layout, font, "대한민국의 국기 이름은 무엇일까요?", 24f, 160f, 312f, 68f, 22f, s_text, true, TextAlignmentOptions.TopLeft);
+            question.enableAutoSizing = true;
+            question.fontSizeMin = 15f;
+            question.fontSizeMax = 22f;
+
+            var answerButtons = new Button[4];
+            var answerTexts = new TMP_Text[4];
+            var answerStatuses = new TMP_Text[4];
+            var examples = new[] { "태극기", "성조기", "일장기", "유니언잭" };
+            for (var i = 0; i < answerButtons.Length; i++)
+            {
+                var x = i % 2 == 0 ? 24f : 186f;
+                var y = i < 2 ? 244f : 308f;
+                var button = Button($"Answer{i + 1}", layout, panel, x, y, 150f, 52f, Color.white);
+                var answerColors = button.colors;
+                answerColors.disabledColor = Color.white;
+                button.colors = answerColors;
+                answerButtons[i] = button;
+                var label = Text("Label", button.transform, font, examples[i], 10f, 6f, 130f, 40f, 14f, s_text, true, TextAlignmentOptions.Center);
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 10f;
+                label.fontSizeMax = 14f;
+                answerTexts[i] = label;
+                var status = Text("Status", button.transform, font, string.Empty, 10f, 4f, 130f, 18f, 10f, s_text, true, TextAlignmentOptions.Center);
+                status.gameObject.SetActive(false);
+                answerStatuses[i] = status;
+            }
+
+            var offer = Rect("HintOffer", layout, 24f, 380f, 312f, 146f);
+            var offerImage = offer.gameObject.AddComponent<Image>();
+            offerImage.sprite = panel;
+            offerImage.type = Image.Type.Sliced;
+            offerImage.raycastTarget = false;
+            Text("Heading", offer, font, "힌트가 필요하신가요?", 16f, 13f, 280f, 30f, 15f, s_text, true);
+            Text("Description", offer, font, "광고 버튼을 누르면 힌트를 볼 수 있어요.", 16f, 43f, 280f, 26f, 11f, s_muted);
+            var adButton = Button("HintAdButton", offer, panel, 16f, 78f, 280f, 48f, s_primary);
+            adButton.interactable = false;
+            Text("Label", adButton.transform, font, "광고 보고 힌트 보기", 0f, 0f, 280f, 48f, 14f, Color.white, true, TextAlignmentOptions.Center);
+
+            var help = Rect("HelpPanel", layout, 24f, 380f, 312f, 146f);
+            var helpImage = help.gameObject.AddComponent<Image>();
+            helpImage.sprite = panel;
+            helpImage.type = Image.Type.Sliced;
+            helpImage.raycastTarget = false;
+            Text("Heading", help, font, "힌트", 16f, 13f, 280f, 30f, 15f, s_primary, true);
+            var hint = Text("Hint", help, font, string.Empty, 16f, 47f, 280f, 52f, 16f, s_text, true, TextAlignmentOptions.TopLeft);
+            hint.enableAutoSizing = true;
+            hint.fontSizeMin = 11f;
+            hint.fontSizeMax = 16f;
+            Text("Description", help, font, "힌트를 참고해 답을 골라 보세요.", 16f, 98f, 280f, 28f, 11f, s_muted);
+            help.gameObject.SetActive(false);
+
+            var feedback = Rect("FeedbackPanel", layout, 24f, 380f, 312f, 146f);
+            var feedbackImage = feedback.gameObject.AddComponent<Image>();
+            feedbackImage.sprite = success;
+            feedbackImage.type = Image.Type.Sliced;
+            feedbackImage.raycastTarget = false;
+            var feedbackHeading = Text("Heading", feedback, font, "문제 성공", 16f, 13f, 280f, 30f, 13f, s_text, true);
+            var feedbackTitle = Text("Title", feedback, font, "정답이에요!", 16f, 47f, 280f, 40f, 23f, s_text, true);
+            var feedbackDetail = Text("Detail", feedback, font, string.Empty, 16f, 94f, 280f, 36f, 12f, s_text);
+            feedback.gameObject.SetActive(false);
+            var banner = Rect("BannerPlaceholder", layout, 0f, 566f, 360f, 50f);
+            var bannerImage = banner.gameObject.AddComponent<Image>();
+            bannerImage.color = new Color32(230, 230, 235, 255);
+            bannerImage.raycastTarget = false;
+            Text("Label", banner, font, "광고 영역", 0f, 0f, 360f, 50f, 11f, s_muted, false, TextAlignmentOptions.Center);
+
+            var page = root.AddComponent<PlayPage>();
+            var serialized = new SerializedObject(page);
+            Set(serialized, "_safeArea", safeArea);
+            Set(serialized, "_layout", layout);
+            Set(serialized, "_stageText", stage);
+            Set(serialized, "_progressText", progress);
+            Set(serialized, "_timerText", time);
+            Set(serialized, "_timerFill", fill);
+            Set(serialized, "_questionText", question);
+            Set(serialized, "_answerSprite", panel);
+            Set(serialized, "_successSprite", success);
+            Set(serialized, "_failureSprite", failure);
+            Set(serialized, "_backButton", back);
+            Set(serialized, "_hintOffer", offer.gameObject);
+            Set(serialized, "_hintAdButton", adButton);
+            Set(serialized, "_helpPanel", help.gameObject);
+            Set(serialized, "_hintText", hint);
+            Set(serialized, "_feedbackPanel", feedbackImage);
+            Set(serialized, "_feedbackHeading", feedbackHeading);
+            Set(serialized, "_feedbackTitle", feedbackTitle);
+            Set(serialized, "_feedbackDetail", feedbackDetail);
+            var buttons = serialized.FindProperty("_answerButtons");
+            var texts = serialized.FindProperty("_answerTexts");
+            var statuses = serialized.FindProperty("_answerStatusTexts");
+            buttons.arraySize = answerButtons.Length;
+            texts.arraySize = answerButtons.Length;
+            statuses.arraySize = answerButtons.Length;
+            for (var i = 0; i < answerButtons.Length; i++)
+            {
+                buttons.GetArrayElementAtIndex(i).objectReferenceValue = answerButtons[i];
+                texts.GetArrayElementAtIndex(i).objectReferenceValue = answerTexts[i];
+                statuses.GetArrayElementAtIndex(i).objectReferenceValue = answerStatuses[i];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            var settings = AddressableAssetSettingsDefaultObject.Settings;
+            var group = settings.FindGroup("View");
+            var entry = settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(PrefabPath), group);
+            entry.address = "PlayPage@View";
+            entry.SetLabel("$View", true);
+            EditorUtility.SetDirty(settings);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Created {PrefabPath}");
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    private static Sprite ImportSprite(string name, Vector4 border)
+    {
+        var path = SpriteDirectory + name;
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.spritePixelsPerUnit = 300f;
+        importer.spriteBorder = border;
+        importer.mipmapEnabled = false;
+        importer.alphaIsTransparency = true;
+        importer.npotScale = TextureImporterNPOTScale.None;
+        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    private static void PrepareFont(TMP_FontAsset font)
+    {
+        var data = TableLoader.LoadDirectory(Application.dataPath + "/Data", "ko");
+        var text = string.Concat(data.Questions.Select(question =>
+            question.Question + string.Concat(question.Answers) + question.Hint));
+        text += "스테이지 플레이 목록으로 문제 남은 시간 힌트가 필요하신가요? "
+            + "광고 버튼을 누르면 힌트를 볼 수 있어요. 광고 보고 힌트 보기 힌트를 참고해 답을 골라 보세요. "
+            + "문제 성공 실패 정답이에요! 시간이 끝났어요! 아쉬워요! 다음 문제로 넘어갑니다. "
+            + "제한 시간 5초가 지났어요. 선택한 답이 정답과 달라요. 스테이지를 마쳤어요. 정답 오답 광고 영역 0123456789:/";
+        if (!font.TryAddCharacters(text, out var missing))
+        {
+            throw new System.InvalidOperationException($"Play font is missing characters: {missing}");
+        }
+
+        EditorUtility.SetDirty(font);
+    }
+
+    private static RectTransform Rect(string name, Transform parent, float x, float y, float width, float height)
+    {
+        var gameObject = new GameObject(name, typeof(RectTransform));
+        gameObject.layer = 5;
+        var rect = (RectTransform)gameObject.transform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(x, -y);
+        rect.sizeDelta = new Vector2(width, height);
+        return rect;
+    }
+
+    private static void Stretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+
+    private static TMP_Text Text(string name, Transform parent, TMP_FontAsset font, string value,
+        float x, float y, float width, float height, float size, Color color,
+        bool bold = false, TextAlignmentOptions alignment = TextAlignmentOptions.Left)
+    {
+        var rect = Rect(name, parent, x, y, width, height);
+        var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        text.font = font;
+        text.text = value;
+        text.fontSize = size;
+        text.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+        text.color = color;
+        text.alignment = alignment;
+        text.textWrappingMode = TextWrappingModes.Normal;
+        text.overflowMode = TextOverflowModes.Ellipsis;
+        text.richText = false;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private static Button Button(string name, Transform parent, Sprite sprite,
+        float x, float y, float width, float height, Color color)
+    {
+        var rect = Rect(name, parent, x, y, width, height);
+        var image = rect.gameObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.type = Image.Type.Sliced;
+        image.color = color;
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        var colors = button.colors;
+        colors.highlightedColor = new Color(0.96f, 0.96f, 0.98f, 1f);
+        colors.pressedColor = new Color(0.86f, 0.9f, 1f, 1f);
+        colors.disabledColor = new Color(1f, 1f, 1f, 0.4f);
+        button.colors = colors;
+        return button;
+    }
+
+    private static void Set(SerializedObject target, string name, Object value)
+    {
+        target.FindProperty(name).objectReferenceValue = value;
+    }
+}

@@ -1,19 +1,42 @@
 # 스테이지 목록
 
-`GamePage.prefab`은 기획의 STAGES 초안을 표시합니다. `StageScroller`는 `com.dakgg.ui` 0.4.0의 `ReuseScroller<StageListItem, StageCell>`을 상속하고, `StageCell.prefab`을 재사용합니다. 상단 요약·이어하기, 목록 하단 안내와 배너 자리는 고정되고 행만 세로 스크롤됩니다.
+`GamePage.prefab`은 스테이지 목록을 표시합니다. `StageScroller`는 `com.dakgg.ui`의 `ReuseScroller<StageListItem, StageCell>`을 상속하고, `StageCell.prefab`을 재사용합니다.
 
 `GamePage`는 `TableData.Current.Questions`의 `stage`별 하위 사전을 사용해 스테이지를 번호순으로 표시합니다. 현재 데이터는 31개 스테이지에 문제 10개씩 배정되어 있습니다. 진행 데이터 연결 전 초기 상태는 모두 `NotStarted`입니다.
 
-실제 진행 데이터가 준비되면 다음 API로 교체합니다. 빈 목록은 이어하기 버튼을 비활성화합니다.
+실제 진행 데이터가 준비되면 다음 API로 교체합니다. 빈 목록에서는 스테이지를 선택할 수 없습니다.
 
 ```csharp
 page.SetStages(stages);
-page.StageSelected += stage => OpenStage(stage.Id);
+page.StageSelected += stage => Debug.Log($"Selected stage {stage.Id}");
 ```
 
-행과 이어하기 버튼은 같은 `StageSelected` 이벤트를 전달합니다. 게임 규칙·플레이 화면 진입은 아직 정의되지 않아 이벤트 이후 동작은 소비자가 연결합니다. 홈 버튼은 현재 진입 화면인 `TitleScene`으로 돌아갑니다.
+행 선택과 `ContinueStage()`는 같은 `StageSelected` 이벤트를 전달하며, `GamePage`가 `ViewRequest.Open<PlayPage>()`로 플레이 화면을 엽니다. 중복 선택은 열린 요청이 끝날 때까지 무시합니다. 목록으로 돌아오면 기존 스크롤 위치를 유지합니다.
 
-`StagePageLayout`은 현재 씬의 캔버스 인스턴스에 가로 390 기준 스케일을 적용해 글자를 선명하게 표시합니다. 공통 캔버스 프리팹은 변경하지 않습니다. 배너는 광고 SDK가 연결되지 않은 초안 자리이며, 하단 24 여백은 실제 기기 안전 영역을 계산한 값이 아닙니다.
+## 플레이 화면과 GameManager
+
+`PlayPage.prefab`은 `word_design` 커밋 `7d8b240`의 `play.png`·힌트·성공·실패 프리뷰를 따릅니다. 360 × 640 배치를 화면의 안전 영역에 맞춰 확대·축소합니다. 초안의 설명 문구와 기존 주요 행동 버튼은 표시하지 않습니다. 배너는 광고 SDK 연결 전의 자리 표시입니다.
+
+`GameManager.Instance`는 씬 전환 중 유지되는 싱글톤입니다. 선택한 스테이지의 문제를 ID 순으로 불러오고, 문제마다 보기 순서를 섞습니다. 시트의 첫 번째 답을 정답으로 사용하는 계약은 유지합니다.
+
+- 문제 제한 시간은 `GameManager.QuestionDuration = 5f`입니다. 남은 시간과 막대는 실제 타이머 상태를 표시합니다.
+- 답을 선택하거나 시간이 끝나면 입력을 잠그고 성공·실패를 표시합니다. 현재 기본 피드백 시간은 1.2초이며 이후 다음 문제로 이동합니다.
+- 스테이지의 모든 문제를 지나면 목록으로 돌아갑니다. 점수·완료 상태의 영구 저장은 구현하지 않았습니다.
+- 화면을 나가면 진행 중인 타이머를 중단합니다.
+
+광고 SDK는 아직 연결하지 않았습니다. 힌트 내용은 프리팹에서도 비활성 상태이며, 광고 제안 패널만 표시합니다. 실제 광고가 준비되면 `SetHintAdAvailable(true)`를 호출하고 다음 연결 지점을 사용합니다.
+
+```csharp
+page.RewardedHintRequested += (questionId, questionVersion) =>
+{
+    // 성공 보상 콜백: page.ShowHintAfterReward(questionId, questionVersion);
+    // 실패·중도 종료 콜백: page.HintAdFailed(questionVersion);
+};
+```
+
+요청 중에는 타이머를 멈추며 완료·실패 콜백에서 재개합니다. 문제 ID와 실행 버전이 다른 늦은 콜백은 힌트를 공개하지 않습니다. 버튼 클릭만으로 힌트를 공개하거나 광고 보상을 모의 지급하지 않습니다.
+
+`Word/UI/Rebuild Play Page` 메뉴는 플레이 프리팹과 View Addressables 등록을 다시 생성합니다. 관련 편집기 코드는 `Assets/Editor/PlayPagePrefabBuilder.cs`에 있습니다. 재생성하면 프리팹 수동 편집 내용은 빌더 정의로 교체되므로 레이아웃 수정은 빌더에도 반영합니다.
 
 UI 텍스트는 TextMeshPro를 사용합니다. 한글 UI에는 [Google Fonts의 Noto Sans KR](https://github.com/google/fonts/tree/main/ofl/notosanskr)의 굵기 400 정적 폰트와 동적 SDF 폰트 에셋을 사용하며, 추가 한글은 소스 폰트에서 아틀라스에 생성합니다. 배포 라이선스는 `Assets/Graphic/UI/Fonts/OFL.txt`에 포함합니다.
 

@@ -22,6 +22,7 @@ public class GamePage : PageView
     private GameObject _scrollHint;
 
     private StageListItem _continueStage;
+    private ViewRequest _playRequest;
     private bool _isLeaving;
 
     public event Action<StageListItem> StageSelected;
@@ -64,7 +65,20 @@ public class GamePage : PageView
         }
     }
 
-    private void OnStageSelected(StageListItem stage) => StageSelected?.Invoke(stage);
+    private void OnStageSelected(StageListItem stage)
+    {
+        if (_playRequest != null && !_playRequest.IsCompleted)
+        {
+            return;
+        }
+
+        StageSelected?.Invoke(stage);
+        var stages = TableData.Current?.Questions?.SubDictionary;
+        if (stages != null && stages.ContainsKey(stage.Id))
+        {
+            _playRequest = ViewRequest.Open<PlayPage>(page => page.OpenStage(stage.Id));
+        }
+    }
 
     private void OnDestroy()
     {

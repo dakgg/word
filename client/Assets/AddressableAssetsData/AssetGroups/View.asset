@@ -33,6 +33,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - $View
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e6ba029f07cee41ec8e41e970261fbe6
+    m_Address: PlayPage@View
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - $View
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: dd5ca8976073a489cbf4c8a8d691b87e, type: 2}
   m_SchemaSet:
