@@ -1,0 +1,5 @@
+{
+    "name": "Word.Sound",
+    "references": ["Unity.Addressables", "Unity.ResourceManager"],
+    "autoReferenced": true
+}

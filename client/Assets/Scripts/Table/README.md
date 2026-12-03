@@ -30,7 +30,7 @@ var answers = question.Answers;
 var stage = data.Questions.SubDictionary[question.Stage];
 ```
 
-`Assets/Data/base.csv`의 `id,stage,order`와 `Assets/Data/ko/base.csv`의 `id,question,answer,hint`를 병합합니다. `_support_.txt`는 `TableLoader.GetSupportedLanguages(directory)`로 읽습니다. 언어를 생략하면 공통 CSV만 읽습니다.
+`Assets/Data/base.csv`의 `id,stage,order`와 `Assets/Data/ko/base.csv`의 `id,question,answer,hint,explanation`을 병합합니다. `explanation`(해설)은 선택 컬럼이라 없거나 비어 있으면 빈 문자열입니다. `_support_.txt`는 `TableLoader.GetSupportedLanguages(directory)`로 읽습니다. 언어를 생략하면 공통 CSV만 읽습니다.
 
 플레이어 빌드의 `Assets/Data`는 일반 파일 경로로 접근할 수 없습니다. Inspector 참조나 Addressables 등으로 얻은 `TextAsset`을 전달합니다. 언어 폴더를 재귀적으로 섞어서 전달하지 말고 공통/선택 언어 목록을 각각 전달합니다.
 
@@ -38,6 +38,10 @@ var stage = data.Questions.SubDictionary[question.Stage];
 var data = TableLoader.Load(commonCsvAssets, koreanCsvAssets);
 TableData.SetTableData(data);
 ```
+
+## 문제 시트의 해설 컬럼
+
+문제 시트(`env/sheet.json`의 `spreadsheetIds`)의 문제 탭에 `explanation` 컬럼을 추가하고 번역 통합 문서(`localizationSpreadsheetIds`)의 각 언어 탭에 해설 번역을 둡니다. `question`·`answer`·`hint`와 같은 `LocalizeString` 컬럼이며, `hint` 다음에 두는 것을 권장합니다. SheetLoader로 다시 내려받으면 언어별 `base.csv`에 `explanation` 컬럼이 생기고 `QuestionTable.Explanation`으로 읽습니다. 해설이 없는 문제는 게임에서 `정답은 ‘…’예요.`를 대신 표시합니다.
 
 ## 타이틀씬 초기 로드
 

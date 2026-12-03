@@ -57,7 +57,7 @@ public class StageScrollerTests
         var scroller = _page.StageScroller;
         var stageCount = TableData.Current.Questions.SubDictionary.Count;
         Assert.That(scroller.CellData.Count, Is.EqualTo(stageCount));
-        Assert.That(scroller.DefaultCellSize, Is.EqualTo(new Vector2(312f, 44f)));
+        Assert.That(scroller.DefaultCellSize, Is.EqualTo(new Vector2(936f, 132f)));
         var initial = scroller.GetComponentsInChildren<StageCell>();
         Assert.That(initial.Length, Is.GreaterThan(0).And.LessThan(stageCount));
         Assert.That(initial.Min(cell => cell.Item.Id), Is.EqualTo(1));

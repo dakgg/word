@@ -50,7 +50,7 @@ public static partial class PlayPagePrefabBuilder
         layout.gameObject.AddComponent<CanvasGroup>();
         var clip = MotionClip("GamePageEnter");
         Ease(clip, "SafeArea/StagesLayout", typeof(CanvasGroup), "m_Alpha", 0f, 1f, 0.18f);
-        Ease(clip, "SafeArea/StagesLayout", typeof(RectTransform), "m_AnchoredPosition.y", -4f, 0f, 0.18f);
+        Ease(clip, "SafeArea/StagesLayout", typeof(RectTransform), "m_AnchoredPosition.y", -4f * UiScale, 0f, 0.18f);
         var animation = Animate(root, clip);
         animation.AutoPlay = true;
         animation.AutoPlayOnlyVisible = true;

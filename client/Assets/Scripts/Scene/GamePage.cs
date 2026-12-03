@@ -20,7 +20,7 @@ public class GamePage : PageView
     [SerializeField]
     private GameObject _emptyState;
     [SerializeField]
-    private Button _bookmarkReplayButton;
+    private UIButton _bookmarkReplayButton;
     [SerializeField]
     private TMP_Text _bookmarkCountText;
 
@@ -35,7 +35,7 @@ public class GamePage : PageView
     private void Start()
     {
         _stageScroller.StageSelected += OnStageSelected;
-        _bookmarkReplayButton.onClick.AddListener(ConfirmBookmarkReplay);
+        _bookmarkReplayButton.AddButtonEvent(ConfirmBookmarkReplay);
         _game = GameManager.Instance;
         _game.BookmarksChanged += UpdateBookmarkCount;
         UpdateBookmarkCount();

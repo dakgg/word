@@ -43,15 +43,9 @@ public static partial class PlayPagePrefabBuilder
     {
         var safeArea = Rect("SafeArea", root.transform, 0f, 0f, 0f, 0f);
         Stretch(safeArea);
-        var layout = Rect(name, safeArea, 0f, 0f, 360f, 640f);
-        layout.anchorMin = layout.anchorMax = new Vector2(0.5f, 0.5f);
-        layout.pivot = new Vector2(0.5f, 0.5f);
-        layout.anchoredPosition = Vector2.zero;
-        var component = root.AddComponent<DesignLayout>();
-        var serialized = new SerializedObject(component);
-        Set(serialized, "_safeArea", safeArea);
-        Set(serialized, "_layout", layout);
-        serialized.ApplyModifiedPropertiesWithoutUndo();
+        safeArea.gameObject.AddComponent<SafeArea>();
+        var layout = Rect(name, safeArea, 0f, 0f, 0f, 0f);
+        Stretch(layout);
         return layout;
     }
 
@@ -62,7 +56,7 @@ public static partial class PlayPagePrefabBuilder
         {
             root.layer = 5;
             var rect = (RectTransform)root.transform;
-            rect.sizeDelta = new Vector2(312f, 44f);
+            rect.sizeDelta = new Vector2(312f, 44f) * UiScale;
             rect.pivot = new Vector2(0f, 1f);
             var border = root.GetComponent<Image>();
             border.sprite = surface;
@@ -146,18 +140,18 @@ public static partial class PlayPagePrefabBuilder
             empty.gameObject.SetActive(false);
             var scroller = scroll.gameObject.AddComponent<StageScroller>();
             var serializedScroller = new SerializedObject(scroller);
-            serializedScroller.FindProperty("m_ScrollDirection").enumValueIndex = (int)Direction.Vertical;
-            serializedScroller.FindProperty("m_StartPoint").enumValueIndex = (int)StartPoint.TopLeft;
-            serializedScroller.FindProperty("m_DefaultCellSize").vector2Value = new Vector2(312f, 44f);
-            serializedScroller.FindProperty("m_CellCountPerLine").intValue = 1;
-            serializedScroller.FindProperty("m_Spacing").vector2Value = new Vector2(0f, 8f);
-            serializedScroller.FindProperty("m_CenterAlign").boolValue = false;
-            var padding = serializedScroller.FindProperty("m_ContentPadding");
+            serializedScroller.FindProperty("_scrollDirection").enumValueIndex = (int)Direction.Vertical;
+            serializedScroller.FindProperty("_startPoint").enumValueIndex = (int)StartPoint.TopLeft;
+            serializedScroller.FindProperty("_defaultCellSize").vector2Value = new Vector2(312f, 44f) * UiScale;
+            serializedScroller.FindProperty("_cellCountPerLine").intValue = 1;
+            serializedScroller.FindProperty("_spacing").vector2Value = new Vector2(0f, 8f) * UiScale;
+            serializedScroller.FindProperty("_centerAlign").boolValue = false;
+            var padding = serializedScroller.FindProperty("_contentPadding");
             padding.FindPropertyRelative("m_Left").intValue = 0;
             padding.FindPropertyRelative("m_Right").intValue = 0;
             padding.FindPropertyRelative("m_Top").intValue = 0;
             padding.FindPropertyRelative("m_Bottom").intValue = 0;
-            Set(serializedScroller, "m_CellTemplate", AssetDatabase.LoadAssetAtPath<GameObject>(StageCellPath).GetComponent<StageCell>());
+            Set(serializedScroller, "_cellTemplate", AssetDatabase.LoadAssetAtPath<GameObject>(StageCellPath).GetComponent<StageCell>());
             serializedScroller.ApplyModifiedPropertiesWithoutUndo();
             Banner(layout, font);
 
@@ -182,12 +176,23 @@ public static partial class PlayPagePrefabBuilder
 
     private static void BuildConfirmModal(TMP_FontAsset font, Sprite panel, Sprite surface)
     {
-        var root = PageRoot("ConfirmModal");
+        var root = new GameObject("ConfirmModal", typeof(RectTransform));
+        root.layer = 5;
+        Stretch((RectTransform)root.transform);
         try
         {
-            root.GetComponent<Image>().color = new Color(28f / 255f, 28f / 255f, 30f / 255f, 0.44f);
-            var layout = DesignContent(root, "ModalLayout");
-            var dialog = Rect("Panel", layout, 24f, 204f, 312f, 224f);
+            var background = Rect("Background", root.transform, 0f, 0f, 0f, 0f);
+            Stretch(background);
+            var backgroundImage = background.gameObject.AddComponent<Image>();
+            backgroundImage.color = new Color(28f / 255f, 28f / 255f, 30f / 255f, 0.44f);
+            var safeArea = Rect("SafeArea", root.transform, 0f, 0f, 0f, 0f);
+            Stretch(safeArea);
+            safeArea.gameObject.AddComponent<SafeArea>();
+            var layout = Rect("ModalLayout", safeArea, 0f, 0f, 0f, 0f);
+            Stretch(layout);
+            var dialog = Rect("Panel", layout, 0f, 0f, 312f, 224f);
+            dialog.anchorMin = dialog.anchorMax = dialog.pivot = new Vector2(0.5f, 0.5f);
+            dialog.anchoredPosition = Vector2.zero;
             var image = dialog.gameObject.AddComponent<Image>();
             image.sprite = surface;
             image.type = Image.Type.Sliced;

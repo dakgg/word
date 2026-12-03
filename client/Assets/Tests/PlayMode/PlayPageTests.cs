@@ -14,11 +14,14 @@ public class PlayPageTests
 {
     private GamePage _stages;
     private PlayPage _play;
+    private string _userDataKey;
 
     [UnitySetUp]
     public IEnumerator OpenSelectedStage()
     {
         TableData.SetTableData(TableLoader.LoadDirectory(Path.Combine(Application.dataPath, "Data"), "ko"));
+        _userDataKey = "word-play-userdata-" + System.Guid.NewGuid().ToString("N");
+        GameManager.Instance.LoadUserData(_userDataKey);
         GameManager.Instance.StopStage();
         foreach (var question in GameManager.Instance.GetBookmarkedQuestions())
         {
@@ -62,14 +65,14 @@ public class PlayPageTests
         Assert.That(_play.transform.Find("SafeArea/PlayLayout/BackButton"), Is.Null);
         Assert.That(_play.transform.Find("SafeArea/PlayLayout/BookmarkButton"), Is.Not.Null);
         Assert.That(FindText("Question").text, Is.EqualTo(QuestionAt(2, 1).Question));
-        var answers = _play.GetComponentsInChildren<Button>().Where(button => button.name.StartsWith("Answer")).ToArray();
+        var answers = _play.GetComponentsInChildren<UIButton>().Where(button => button.name.StartsWith("Answer")).ToArray();
         Assert.That(answers.Length, Is.EqualTo(4));
         Assert.That(answers.Select(button => button.GetComponentInChildren<TMP_Text>().text),
             Is.EquivalentTo(_play.CurrentQuestion.Answers));
-        Assert.That(GameManager.Instance.RemainingSeconds, Is.InRange(4f, 5f));
-        Assert.That(FindText("RemainingTime").text, Is.EqualTo("남은 시간 00:05"));
+        Assert.That(GameManager.Instance.RemainingSeconds, Is.InRange(14f, 15f));
+        Assert.That(FindText("Coins").text, Is.EqualTo("코인 10"));
+        Assert.That(_play.transform.Find("SafeArea/PlayLayout/RemainingTime"), Is.Null);
         var layout = (RectTransform)_play.transform.Find("SafeArea/PlayLayout");
-        Assert.That(layout.rect.size, Is.EqualTo(new Vector2(360f, 640f)));
         var offer = (RectTransform)layout.Find("HintOffer");
         var banner = (RectTransform)layout.Find("BannerPlaceholder");
         Assert.That(offer.anchoredPosition.y - offer.rect.height, Is.GreaterThan(banner.anchoredPosition.y));
@@ -88,14 +91,25 @@ public class PlayPageTests
         _play.SelectAnswer(correct);
         Assert.That(_play.State, Is.EqualTo(PlayPageState.Success));
         Assert.That(game.CorrectAnswerCount, Is.EqualTo(1));
+        var restored = new UserDataStore(_userDataKey);
+        restored.Load();
+        Assert.That(restored.Data.LastSucceededQuestionIndex, Is.EqualTo(_play.CurrentQuestion.Id));
         Assert.That(FindText("FeedbackPanel/Title").text, Is.EqualTo("정답이에요!"));
+        Assert.That(FindText("FeedbackPanel/Detail").text, Is.EqualTo($"정답은 ‘{_play.CurrentQuestion.Answers[0]}’예요."));
         Assert.That(_play.IsHintVisible, Is.False);
+        var next = _play.transform.Find("SafeArea/PlayLayout/FeedbackPanel/NextButton").GetComponent<UIButton>();
+        Assert.That(next.gameObject.activeInHierarchy, Is.True);
+        Assert.That(FindText("FeedbackPanel/NextButton/Label").text, Is.EqualTo("다음 문제"));
         yield return new WaitForSecondsRealtime(0.2f);
         Capture("word-play-success.png");
+        // The question no longer advances on its own; the player moves on with the next button.
         yield return new WaitForSecondsRealtime(1.4f);
+        Assert.That(_play.QuestionIndex, Is.Zero);
+        Assert.That(_play.State, Is.EqualTo(PlayPageState.Success));
+        next.Click();
         Assert.That(_play.QuestionIndex, Is.EqualTo(1));
         Assert.That(_play.CurrentQuestion.Id, Is.EqualTo(QuestionAt(2, 2).Id));
-        Assert.That(game.RemainingSeconds, Is.InRange(4f, 5f));
+        Assert.That(game.RemainingSeconds, Is.InRange(14f, 15f));
         Assert.That(_play.State, Is.EqualTo(PlayPageState.Question));
         LogAssert.NoUnexpectedReceived();
     }
@@ -108,6 +122,7 @@ public class PlayPageTests
         _play.SelectAnswer(wrong);
         Assert.That(_play.State, Is.EqualTo(PlayPageState.Failure));
         Assert.That(game.CorrectAnswerCount, Is.Zero);
+        Assert.That(game.UserData.LastSucceededQuestionIndex, Is.EqualTo(-1));
         Assert.That(FindText("FeedbackPanel/Title").text, Is.EqualTo("아쉬워요!"));
         Assert.That(_play.IsHintVisible, Is.False);
         yield return new WaitForSecondsRealtime(0.2f);
@@ -117,14 +132,19 @@ public class PlayPageTests
     }
 
     [UnityTest]
-    public IEnumerator FiveSecondsWithoutAnswerShowsTimeoutFailure()
+    public IEnumerator FifteenSecondsWithoutAnswerShowsTimeoutFailure()
     {
-        Assert.That(GameManager.QuestionDuration, Is.EqualTo(5f));
+        Assert.That(GameManager.QuestionDuration, Is.EqualTo(15f));
         yield return new WaitForSecondsRealtime(5.1f);
+        Assert.That(_play.State, Is.EqualTo(PlayPageState.Question));
+        Assert.That(GameManager.Instance.RemainingSeconds, Is.GreaterThan(0f));
+        yield return new WaitForSecondsRealtime(10f);
         Assert.That(_play.State, Is.EqualTo(PlayPageState.Failure));
         Assert.That(GameManager.Instance.RemainingSeconds, Is.Zero);
-        Assert.That(FindText("RemainingTime").text, Is.EqualTo("남은 시간 00:00"));
+        Assert.That(_play.transform.Find("SafeArea/PlayLayout/RemainingTime"), Is.Null);
+        Assert.That(FindText("Coins").text, Is.EqualTo("코인 10"));
         Assert.That(FindText("FeedbackPanel/Title").text, Is.EqualTo("시간이 끝났어요!"));
+        Assert.That(FindText("FeedbackPanel/Detail").text, Is.EqualTo("제한 시간 15초가 지났어요."));
         Assert.That(_play.IsHintVisible, Is.False);
         LogAssert.NoUnexpectedReceived();
     }
@@ -133,7 +153,7 @@ public class PlayPageTests
     public IEnumerator HintRequiresMatchingRewardAndOldCallbackCannotRevealNextQuestion()
     {
         var game = GameManager.Instance;
-        var ad = _play.GetComponentsInChildren<Button>().Single(button => button.name == "HintAdButton");
+        var ad = _play.GetComponentsInChildren<UIButton>().Single(button => button.name == "HintAdButton");
         Assert.That(ad.interactable, Is.False);
         var requestedId = 0;
         var requestedVersion = 0;
@@ -143,7 +163,7 @@ public class PlayPageTests
             requestedVersion = version;
         };
         _play.SetHintAdAvailable(true);
-        ad.onClick.Invoke();
+        ad.Click();
         Assert.That(requestedId, Is.EqualTo(_play.CurrentQuestion.Id));
         Assert.That(_play.IsHintVisible, Is.False);
         var remaining = game.RemainingSeconds;
@@ -158,7 +178,8 @@ public class PlayPageTests
         yield return null;
         var correct = game.Answers.ToList().IndexOf(_play.CurrentQuestion.Answers[0]);
         _play.SelectAnswer(correct);
-        yield return new WaitForSecondsRealtime(1.4f);
+        _play.ContinueToNextQuestion();
+        yield return null;
         Assert.That(_play.IsHintVisible, Is.False);
         Assert.That(_play.ShowHintAfterReward(requestedId, requestedVersion), Is.False);
         LogAssert.NoUnexpectedReceived();
@@ -182,7 +203,7 @@ public class PlayPageTests
         Assert.That(_play.QuestionIndex, Is.Zero);
         Assert.That(_play.CurrentQuestion.Id, Is.EqualTo(QuestionAt(3, 1).Id));
         Assert.That(_play.IsHintVisible, Is.False);
-        Assert.That(game.RemainingSeconds, Is.InRange(4f, 5f));
+        Assert.That(game.RemainingSeconds, Is.InRange(14f, 15f));
         LogAssert.NoUnexpectedReceived();
     }
 
@@ -192,13 +213,36 @@ public class PlayPageTests
     }
 
     [UnityTest]
+    public IEnumerator ReloadRestoresCoinsLastSuccessAndBookmarks()
+    {
+        var game = GameManager.Instance;
+        var questionId = _play.CurrentQuestion.Id;
+        game.UserData.Coins = 37;
+        _play.ToggleBookmark();
+        var correct = game.Answers.ToList().IndexOf(_play.CurrentQuestion.Answers[0]);
+        _play.SelectAnswer(correct);
+        game.LoadUserData(_userDataKey);
+
+        Assert.That(game.UserData.Coins, Is.EqualTo(37));
+        Assert.That(game.UserData.LastSucceededQuestionIndex, Is.EqualTo(questionId));
+        Assert.That(game.UserData.BookmarkedQuestionIndices, Is.EqualTo(new[] { questionId }));
+        Assert.That(game.IsBookmarked(questionId), Is.True);
+        game.ToggleBookmark(questionId);
+        game.LoadUserData(_userDataKey);
+        Assert.That(game.UserData.BookmarkedQuestionIndices, Is.Empty);
+        Assert.That(game.BookmarkCount, Is.Zero);
+        yield return null;
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
     public IEnumerator BookmarkToggleUpdatesLabelAndCountWithoutResettingTimer()
     {
         var game = GameManager.Instance;
         var questionId = _play.CurrentQuestion.Id;
         var remaining = game.RemainingSeconds;
-        var bookmark = _play.transform.Find("SafeArea/PlayLayout/BookmarkButton").GetComponent<Button>();
-        bookmark.onClick.Invoke();
+        var bookmark = _play.transform.Find("SafeArea/PlayLayout/BookmarkButton").GetComponent<UIButton>();
+        bookmark.Click();
         Assert.That(game.IsBookmarked(questionId), Is.True);
         Assert.That(game.BookmarkCount, Is.EqualTo(1));
         Assert.That(FindText("BookmarkButton/Label").text, Is.EqualTo("저장됨"));
@@ -206,13 +250,13 @@ public class PlayPageTests
         yield return new WaitForSecondsRealtime(0.2f);
         Capture("word-play-bookmarked.png");
         yield return null;
-        bookmark.onClick.Invoke();
+        bookmark.Click();
         Assert.That(game.IsBookmarked(questionId), Is.False);
         Assert.That(game.BookmarkCount, Is.Zero);
         Assert.That(FindText("BookmarkButton/Label").text, Is.EqualTo("북마크"));
         _play.ReturnToStages();
         yield return null;
-        var button = _stages.transform.Find("SafeArea/StagesLayout/BookmarkReplayButton").GetComponent<Button>();
+        var button = _stages.transform.Find("SafeArea/StagesLayout/BookmarkReplayButton").GetComponent<UIButton>();
         Assert.That(button.interactable, Is.False);
         Assert.That(button.transform.Find("Count").GetComponent<TMP_Text>().text, Is.EqualTo("0개 ›"));
         LogAssert.NoUnexpectedReceived();
@@ -242,13 +286,15 @@ public class PlayPageTests
         yield return new WaitForSecondsRealtime(0.22f);
         Assert.That(modal.IsViewFocused, Is.True);
         Assert.That(_stages.IsViewFocused, Is.False);
-        Assert.That(modal.GetComponent<Image>().raycastTarget, Is.True);
-        Assert.That(modal.GetComponent<Image>().color.a, Is.EqualTo(0.44f).Within(0.001f));
+        var background = modal.transform.Find("Background").GetComponent<Image>();
+        Assert.That(background.raycastTarget, Is.True);
+        Assert.That(background.color.a, Is.EqualTo(0.44f).Within(0.001f));
+        Assert.That(modal.transform.Find("SafeArea").GetComponent<SafeArea>(), Is.Not.Null);
         Assert.That(modal.transform.Find("SafeArea/ModalLayout/Panel/Body").GetComponent<TMP_Text>().text,
             Is.EqualTo("북마크한 문제 1개를\n다시 풀까요?"));
         Capture("word-confirm-modal.png");
         yield return null;
-        modal.transform.Find("SafeArea/ModalLayout/Panel/NoButton").GetComponent<Button>().onClick.Invoke();
+        modal.transform.Find("SafeArea/ModalLayout/Panel/NoButton").GetComponent<UIButton>().Click();
         yield return new WaitForSecondsRealtime(0.2f);
         Assert.That(_stages.IsViewFocused, Is.True);
         Assert.That(game.State, Is.EqualTo(GamePlayState.Idle));
@@ -257,7 +303,7 @@ public class PlayPageTests
         _stages.ConfirmBookmarkReplay();
         yield return null;
         Assert.That(ViewManager.TryGetActive(out modal), Is.True);
-        modal.transform.Find("SafeArea/ModalLayout/Panel/YesButton").GetComponent<Button>().onClick.Invoke();
+        modal.transform.Find("SafeArea/ModalLayout/Panel/YesButton").GetComponent<UIButton>().Click();
         while (!ViewManager.TryGetActive(out _play) && Time.realtimeSinceStartup < deadline)
         {
             yield return null;
@@ -270,7 +316,8 @@ public class PlayPageTests
         Assert.That(FindText("Stage").text, Is.EqualTo("북마크 다시 풀기"));
         var correct = game.Answers.ToList().IndexOf(_play.CurrentQuestion.Answers[0]);
         _play.SelectAnswer(correct);
-        yield return new WaitForSecondsRealtime(1.4f);
+        _play.ContinueToNextQuestion();
+        yield return new WaitForSecondsRealtime(0.4f);
         Assert.That(_stages.IsViewFocused, Is.True);
         Assert.That(game.BookmarkCount, Is.EqualTo(1));
         Assert.That(game.IsBookmarked(questionId), Is.True);
@@ -295,8 +342,8 @@ public class PlayPageTests
             _play.ToggleBookmark();
             yield return new WaitForSecondsRealtime(0.2f);
             Assert.That(layout.Find("BookmarkButton").localScale, Is.EqualTo(Vector3.one));
-            Assert.That(GameManager.QuestionDuration, Is.EqualTo(5f));
-            Assert.That(GameManager.Instance.RemainingSeconds, Is.InRange(3f, 5f));
+            Assert.That(GameManager.QuestionDuration, Is.EqualTo(15f));
+            Assert.That(GameManager.Instance.RemainingSeconds, Is.InRange(13f, 15f));
         }
         finally
         {
@@ -317,12 +364,120 @@ public class PlayPageTests
             Assert.That(_play.CurrentQuestion.Id, Is.EqualTo(QuestionAt(2, index + 1).Id));
             var correct = game.Answers.ToList().IndexOf(_play.CurrentQuestion.Answers[0]);
             _play.SelectAnswer(correct);
-            yield return new WaitForSecondsRealtime(1.4f);
+            _play.ContinueToNextQuestion();
+            yield return null;
         }
 
         Assert.That(game.State, Is.EqualTo(GamePlayState.Idle));
         Assert.That(game.CorrectAnswerCount, Is.EqualTo(10));
         Assert.That(_play.IsViewActive, Is.False);
+        Assert.That(_stages.IsViewFocused, Is.True);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator CorrectAnswerShowsSheetExplanationAndLastQuestionOffersFinish()
+    {
+        var game = GameManager.Instance;
+        for (var index = 0; index < 9; index++)
+        {
+            _play.SelectAnswer(game.Answers.ToList().IndexOf(_play.CurrentQuestion.Answers[0]));
+            _play.ContinueToNextQuestion();
+            yield return null;
+        }
+
+        typeof(QuestionTable).GetProperty("Explanation").GetSetMethod(true)
+            .Invoke(_play.CurrentQuestion, new object[] { "지구가 태양을 한 바퀴 도는 데 1년이 걸려요." });
+        _play.SelectAnswer(game.Answers.ToList().IndexOf(_play.CurrentQuestion.Answers[0]));
+        Assert.That(FindText("FeedbackPanel/Detail").text, Is.EqualTo("지구가 태양을 한 바퀴 도는 데 1년이 걸려요."));
+        Assert.That(FindText("FeedbackPanel/NextButton/Label").text, Is.EqualTo("스테이지 마치기"));
+        yield return null;
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator WrongAnswerAsksToRetryAndYesSpendsOneCoinAndRestartsSameQuestion()
+    {
+        var game = GameManager.Instance;
+        game.UserData.Coins = 5;
+        var question = _play.CurrentQuestion;
+        _play.SelectAnswer(game.Answers.ToList().FindIndex(answer => answer != question.Answers[0]));
+        Assert.That(_play.State, Is.EqualTo(PlayPageState.Failure));
+        Assert.That(_play.transform.Find("SafeArea/PlayLayout/FeedbackPanel/NextButton").gameObject.activeInHierarchy, Is.False);
+        var modal = (ConfirmModal)null;
+        var deadline = Time.realtimeSinceStartup + 5f;
+        while (!ViewManager.TryGetActive(out modal) && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+
+        Assert.That(modal, Is.Not.Null);
+        yield return new WaitForSecondsRealtime(0.25f);
+        Assert.That(modal.transform.Find("SafeArea/ModalLayout/Panel/Title").GetComponent<TMP_Text>().text, Is.EqualTo("다시 도전할까요?"));
+        Assert.That(modal.transform.Find("SafeArea/ModalLayout/Panel/Body").GetComponent<TMP_Text>().text,
+            Is.EqualTo("코인 1개를 사용해\n이 문제를 다시 풀까요?\n보유 코인 5개"));
+        Capture("word-retry-modal.png");
+        yield return null;
+        modal.transform.Find("SafeArea/ModalLayout/Panel/YesButton").GetComponent<UIButton>().Click();
+        yield return new WaitForSecondsRealtime(0.3f);
+        Assert.That(game.UserData.Coins, Is.EqualTo(4));
+        Assert.That(FindText("Coins").text, Is.EqualTo("코인 4"));
+        var restored = new UserDataStore(_userDataKey);
+        restored.Load();
+        Assert.That(restored.Data.Coins, Is.EqualTo(4));
+        Assert.That(_play.CurrentQuestion.Id, Is.EqualTo(question.Id));
+        Assert.That(_play.QuestionIndex, Is.Zero);
+        Assert.That(_play.State, Is.EqualTo(PlayPageState.Question));
+        Assert.That(game.RemainingSeconds, Is.InRange(14f, 15f));
+        Assert.That(_play.IsViewFocused, Is.True);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator RetryNoReturnsToStagesWithoutSpendingCoins()
+    {
+        var game = GameManager.Instance;
+        game.UserData.Coins = 5;
+        _play.SelectAnswer(game.Answers.ToList().FindIndex(answer => answer != _play.CurrentQuestion.Answers[0]));
+        var modal = (ConfirmModal)null;
+        var deadline = Time.realtimeSinceStartup + 5f;
+        while (!ViewManager.TryGetActive(out modal) && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+
+        Assert.That(modal, Is.Not.Null);
+        yield return new WaitForSecondsRealtime(0.25f);
+        modal.transform.Find("SafeArea/ModalLayout/Panel/NoButton").GetComponent<UIButton>().Click();
+        yield return new WaitForSecondsRealtime(0.4f);
+        Assert.That(game.UserData.Coins, Is.EqualTo(5));
+        Assert.That(game.State, Is.EqualTo(GamePlayState.Idle));
+        Assert.That(_play.IsViewActive, Is.False);
+        Assert.That(_stages.IsViewFocused, Is.True);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator RetryIsUnavailableWithoutCoins()
+    {
+        var game = GameManager.Instance;
+        game.UserData.Coins = 0;
+        _play.SelectAnswer(game.Answers.ToList().FindIndex(answer => answer != _play.CurrentQuestion.Answers[0]));
+        var modal = (ConfirmModal)null;
+        var deadline = Time.realtimeSinceStartup + 5f;
+        while (!ViewManager.TryGetActive(out modal) && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+
+        Assert.That(modal, Is.Not.Null);
+        yield return new WaitForSecondsRealtime(0.25f);
+        Assert.That(game.RetryQuestion(), Is.False);
+        Assert.That(modal.transform.Find("SafeArea/ModalLayout/Panel/YesButton").GetComponent<UIButton>().interactable, Is.False);
+        Assert.That(modal.transform.Find("SafeArea/ModalLayout/Panel/Body").GetComponent<TMP_Text>().text, Does.Contain("코인이 부족해서"));
+        modal.transform.Find("SafeArea/ModalLayout/Panel/NoButton").GetComponent<UIButton>().Click();
+        yield return new WaitForSecondsRealtime(0.4f);
+        Assert.That(game.UserData.Coins, Is.Zero);
         Assert.That(_stages.IsViewFocused, Is.True);
         LogAssert.NoUnexpectedReceived();
     }
@@ -341,6 +496,10 @@ public class PlayPageTests
         }
 
         GameManager.Instance.StopStage();
+        GameManager.Instance.LoadUserData();
+        PlayerPrefs.DeleteKey(_userDataKey);
+        PlayerPrefs.Save();
+
         _play = null;
         _stages = null;
         var cleanup = SceneManager.CreateScene("PlayPageTestCleanup");

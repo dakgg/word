@@ -81,12 +81,26 @@ public class TableLoaderTests
         Assert.That(data.Questions.Get("1").Answers, Is.EqualTo(new[] { "정답", "오답" }));
         Assert.That(data.Questions.Get(2).Answers, Is.Empty);
         Assert.That(data.Questions.Get(7, 1).Hint, Is.EqualTo("힌트"));
+        Assert.That(data.Questions.Get(1).Explanation, Is.Empty);
         Assert.That(data.Questions.Count(), Is.EqualTo(2));
         Assert.That(data.Questions.TryGet(99, 1, out _), Is.False);
         Assert.That(data.Questions.TryGet(99, "1", out _), Is.False);
         Assert.That(data.Questions.TryGet((string)null, out _), Is.False);
         TableData.SetTableData(data);
         Assert.That(TableData.Current, Is.SameAs(data));
+    }
+
+    [Test]
+    public void QuestionLoadsExplanationColumnFromTranslatedTable()
+    {
+        var files = Files("base", "id,stage,order\n1,1,1\n2,1,2\n");
+        files.LocalizedTables = new Dictionary<string, string>
+        {
+            ["base"] = "id,question,answer,hint,explanation\n1,문제,\"정답,오답\",힌트,\"해설, 쉼표 포함\"\n2,문제2,\"가,나\",힌트2,\n"
+        };
+        var data = new TableData(files);
+        Assert.That(data.Questions.Get(1).Explanation, Is.EqualTo("해설, 쉼표 포함"));
+        Assert.That(data.Questions.Get(2).Explanation, Is.Empty);
     }
 
     [TestCase("ko")]

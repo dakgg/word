@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using Dakgg.UI;
 using TMPro;
 using UnityEngine;
@@ -15,22 +16,26 @@ public enum PlayPageState
 [ViewLoad("PlayPage")]
 public class PlayPage : PageView, IViewRemovedListener
 {
+    // Runtime label offsets are authored in 360 x 640 design units; the canvas reference is 1080 x 1920.
+    private const float UiScale = 3f;
+    private const float RetryModalDelay = 0.6f;
+    private const float SuccessPanelHeight = 172f;
+    private const float FailurePanelHeight = 146f;
+
     [SerializeField]
     private RectTransform _safeArea;
-    [SerializeField]
-    private RectTransform _layout;
     [SerializeField]
     private TMP_Text _stageText;
     [SerializeField]
     private TMP_Text _progressText;
     [SerializeField]
-    private TMP_Text _timerText;
+    private TMP_Text _coinText;
     [SerializeField]
     private Image _timerFill;
     [SerializeField]
     private TMP_Text _questionText;
     [SerializeField]
-    private Button[] _answerButtons;
+    private UIButton[] _answerButtons;
     [SerializeField]
     private TMP_Text[] _answerTexts;
     [SerializeField]
@@ -42,7 +47,7 @@ public class PlayPage : PageView, IViewRemovedListener
     [SerializeField]
     private Sprite _failureSprite;
     [SerializeField]
-    private Button _bookmarkButton;
+    private UIButton _bookmarkButton;
     [SerializeField]
     private TMP_Text _bookmarkText;
     [SerializeField]
@@ -50,7 +55,7 @@ public class PlayPage : PageView, IViewRemovedListener
     [SerializeField]
     private GameObject _hintOffer;
     [SerializeField]
-    private Button _hintAdButton;
+    private UIButton _hintAdButton;
     [SerializeField]
     private GameObject _helpPanel;
     [SerializeField]
@@ -64,6 +69,10 @@ public class PlayPage : PageView, IViewRemovedListener
     [SerializeField]
     private TMP_Text _feedbackDetail;
     [SerializeField]
+    private UIButton _nextButton;
+    [SerializeField]
+    private TMP_Text _nextButtonText;
+    [SerializeField]
     private UIAnimation _questionAnimation;
     [SerializeField]
     private UIAnimation _feedbackAnimation;
@@ -73,6 +82,7 @@ public class PlayPage : PageView, IViewRemovedListener
     private UIAnimation _bookmarkAnimation;
 
     private GameManager _game;
+    private ViewRequest<bool> _retryRequest;
     private Rect _lastSafeArea;
     private Vector2Int _lastScreenSize;
     private bool _hintAdAvailable;
@@ -94,11 +104,12 @@ public class PlayPage : PageView, IViewRemovedListener
         for (var i = 0; i < _answerButtons.Length; i++)
         {
             var answerIndex = i;
-            _answerButtons[i].onClick.AddListener(() => SelectAnswer(answerIndex));
+            _answerButtons[i].AddButtonEvent(() => SelectAnswer(answerIndex));
         }
 
-        _hintAdButton.onClick.AddListener(RequestHintAd);
-        _bookmarkButton.onClick.AddListener(ToggleBookmark);
+        _hintAdButton.AddButtonEvent(RequestHintAd);
+        _bookmarkButton.AddButtonEvent(ToggleBookmark);
+        _nextButton.AddButtonEvent(ContinueToNextQuestion);
         _helpPanel.SetActive(false);
         _hintAdButton.interactable = false;
         UpdateLayout();
@@ -119,7 +130,7 @@ public class PlayPage : PageView, IViewRemovedListener
 
     private void UpdateLayout()
     {
-        if (_safeArea == null || _layout == null || Screen.width == 0 || Screen.height == 0)
+        if (_safeArea == null || Screen.width == 0 || Screen.height == 0)
         {
             return;
         }
@@ -128,8 +139,6 @@ public class PlayPage : PageView, IViewRemovedListener
         _lastScreenSize = new Vector2Int(Screen.width, Screen.height);
         _safeArea.anchorMin = new Vector2(_lastSafeArea.xMin / Screen.width, _lastSafeArea.yMin / Screen.height);
         _safeArea.anchorMax = new Vector2(_lastSafeArea.xMax / Screen.width, _lastSafeArea.yMax / Screen.height);
-        var scale = Mathf.Min(_safeArea.rect.width / 360f, _safeArea.rect.height / 640f);
-        _layout.localScale = Vector3.one * scale;
     }
 
     public void OpenStage(int stageId)
@@ -168,6 +177,7 @@ public class PlayPage : PageView, IViewRemovedListener
         _stageText.text = _game.IsBookmarkReview ? "북마크 다시 풀기" : $"스테이지 {StageId:00}";
         _progressText.text = $"문제 {QuestionIndex + 1:00} / {QuestionCount:00}";
         _questionText.text = CurrentQuestion.Question;
+        ShowCoins();
         ShowBookmark();
         _helpPanel.SetActive(false);
         _hintText.text = string.Empty;
@@ -183,8 +193,8 @@ public class PlayPage : PageView, IViewRemovedListener
             _answerButtons[i].image.color = Color.white;
             _answerTexts[i].color = s_text;
             _answerTexts[i].text = visible ? _game.Answers[i] : string.Empty;
-            _answerTexts[i].rectTransform.anchoredPosition = new Vector2(10f, -6f);
-            _answerTexts[i].rectTransform.sizeDelta = new Vector2(130f, 40f);
+            _answerTexts[i].rectTransform.anchoredPosition = new Vector2(10f, -6f) * UiScale;
+            _answerTexts[i].rectTransform.sizeDelta = new Vector2(130f, 40f) * UiScale;
             _answerStatusTexts[i].gameObject.SetActive(false);
         }
 
@@ -218,10 +228,13 @@ public class PlayPage : PageView, IViewRemovedListener
         _bookmarkText.color = bookmarked ? Color.white : new Color32(37, 99, 235, 255);
     }
 
+    private void ShowCoins()
+    {
+        _coinText.text = $"코인 {_game.UserData.Coins}";
+    }
+
     private void ShowTime(float seconds, float totalSeconds)
     {
-        var remaining = Mathf.CeilToInt(Mathf.Max(0f, seconds));
-        _timerText.text = $"남은 시간 {remaining / 60:00}:{remaining % 60:00}";
         _timerFill.fillAmount = totalSeconds > 0f ? Mathf.Clamp01(seconds / totalSeconds) : 0f;
     }
 
@@ -234,13 +247,26 @@ public class PlayPage : PageView, IViewRemovedListener
         _hintOffer.SetActive(false);
         _hintText.text = string.Empty;
         _feedbackPanel.sprite = sprite;
+        _feedbackPanel.rectTransform.sizeDelta = new Vector2(312f, success ? SuccessPanelHeight : FailurePanelHeight) * UiScale;
         _feedbackPanel.gameObject.SetActive(true);
         _feedbackHeading.text = success ? "문제 성공" : "문제 실패";
         _feedbackTitle.text = success ? "정답이에요!" : timedOut ? "시간이 끝났어요!" : "아쉬워요!";
-        _feedbackDetail.text = success ? (QuestionIndex == QuestionCount - 1 ? "스테이지를 마쳤어요." : "다음 문제로 넘어갑니다.")
-            : timedOut ? "제한 시간 5초가 지났어요." : "선택한 답이 정답과 달라요.";
+        _feedbackDetail.text = success ? GetExplanation()
+            : timedOut ? $"제한 시간 {GameManager.QuestionDuration:0}초가 지났어요." : "선택한 답이 정답과 달라요.";
         _feedbackHeading.color = _feedbackTitle.color = _feedbackDetail.color = color;
+        _nextButton.gameObject.SetActive(success);
+        if (success)
+        {
+            _nextButton.interactable = true;
+            _nextButtonText.text = QuestionIndex == QuestionCount - 1 ? "스테이지 마치기" : "다음 문제";
+        }
+
         _feedbackAnimation.ShowAnimation();
+        if (!success)
+        {
+            StartCoroutine(OpenRetryModal(_game.QuestionVersion));
+        }
+
         foreach (var button in _answerButtons)
         {
             button.interactable = false;
@@ -254,12 +280,62 @@ public class PlayPage : PageView, IViewRemovedListener
 
         _answerButtons[index].image.sprite = sprite;
         _answerTexts[index].color = color;
-        _answerTexts[index].rectTransform.anchoredPosition = new Vector2(10f, -24f);
-        _answerTexts[index].rectTransform.sizeDelta = new Vector2(130f, 20f);
+        _answerTexts[index].rectTransform.anchoredPosition = new Vector2(10f, -24f) * UiScale;
+        _answerTexts[index].rectTransform.sizeDelta = new Vector2(130f, 20f) * UiScale;
         var status = _answerStatusTexts[index];
         status.text = success ? "정답" : "오답";
         status.color = color;
         status.gameObject.SetActive(true);
+    }
+
+    private string GetExplanation()
+    {
+        var explanation = CurrentQuestion.Explanation;
+        return string.IsNullOrWhiteSpace(explanation) ? $"정답은 ‘{CurrentQuestion.Answers[0]}’예요." : explanation;
+    }
+
+    public void ContinueToNextQuestion()
+    {
+        if (_game != null && State == PlayPageState.Success && IsViewActive && IsViewFocused)
+        {
+            _nextButton.interactable = false;
+            _game.ContinueAfterSuccess();
+        }
+    }
+
+    private IEnumerator OpenRetryModal(int questionVersion)
+    {
+        yield return new WaitForSecondsRealtime(RetryModalDelay);
+        if (_game == null || State != PlayPageState.Failure || _game.QuestionVersion != questionVersion
+            || !IsViewActive || (_retryRequest != null && !_retryRequest.IsCompleted))
+        {
+            yield break;
+        }
+
+        var coins = _game.UserData.Coins;
+        var canRetry = _game.CanRetry;
+        var body = canRetry ? $"코인 {GameManager.RetryCost}개를 사용해\n이 문제를 다시 풀까요?"
+            : $"코인이 부족해서\n다시 도전할 수 없어요.";
+        _retryRequest = ViewRequest<bool>.Open<ConfirmModal>(modal => modal.Show("다시 도전할까요?", body, canRetry));
+        _retryRequest.OnDone += OnRetryAnswered;
+    }
+
+    private void OnRetryAnswered(object sender, EventArgs args)
+    {
+        var request = _retryRequest;
+        _retryRequest = null;
+        request.OnDone -= OnRetryAnswered;
+        var retry = request.TryGetResult(out var confirmed) && confirmed;
+        if (!IsViewActive || _game == null || State != PlayPageState.Failure)
+        {
+            return;
+        }
+
+        // Yes: pay the coin and replay this question (QuestionChanged resets the screen). No: back to the stage list.
+        if (!retry || !_game.RetryQuestion())
+        {
+            ReturnToStages();
+        }
     }
 
     public void SetHintAdAvailable(bool available)
@@ -323,6 +399,7 @@ public class PlayPage : PageView, IViewRemovedListener
 
     public void OnViewRemoved()
     {
+        ReleaseRetryRequest();
         if (_game != null)
         {
             _game.StopStage();
@@ -331,6 +408,15 @@ public class PlayPage : PageView, IViewRemovedListener
         Unsubscribe();
         _helpPanel.SetActive(false);
         _hintText.text = string.Empty;
+    }
+
+    private void ReleaseRetryRequest()
+    {
+        if (_retryRequest != null)
+        {
+            _retryRequest.OnDone -= OnRetryAnswered;
+            _retryRequest = null;
+        }
     }
 
     private void Unsubscribe()
@@ -350,6 +436,7 @@ public class PlayPage : PageView, IViewRemovedListener
 
     private void OnDestroy()
     {
+        ReleaseRetryRequest();
         if (_game != null)
         {
             _game.StopStage();

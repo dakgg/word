@@ -13,9 +13,9 @@ public class TitlePage : PageView
     [SerializeField]
     private TMP_Text _statusText;
     [SerializeField]
-    private Button _startButton;
+    private UIButton _startButton;
     [SerializeField]
-    private Button _retryButton;
+    private UIButton _retryButton;
 
     private CancellationTokenSource _loadCancellation;
     private bool _isEnteringGame;
@@ -43,8 +43,8 @@ public class TitlePage : PageView
 
     private void Start()
     {
-        _startButton.onClick.AddListener(EnterGame);
-        _retryButton.onClick.AddListener(RetryLoad);
+        _startButton.AddButtonEvent(EnterGame);
+        _retryButton.AddButtonEvent(RetryLoad);
         RetryLoad();
     }
 

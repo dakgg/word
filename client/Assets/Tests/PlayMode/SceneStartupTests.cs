@@ -65,9 +65,9 @@ public class SceneStartupTests
         Assert.That(title.Language, Is.EqualTo(TableLanguage.Resolve(Application.systemLanguage, new[] { "ko", "en", "jp" })));
         var data = TableData.Current;
         Assert.That(data.Questions.Count, Is.GreaterThan(0));
-        var start = title.transform.Find("StartButton").GetComponent<Button>();
+        var start = title.transform.Find("StartButton").GetComponent<UIButton>();
         Assert.That(start.interactable, Is.True);
-        start.onClick.Invoke();
+        start.Click();
         title.EnterGame(); // A duplicate request must not start another transition.
         while (SceneManager.GetActiveScene().name != "GameScene" && Time.realtimeSinceStartup < deadline)
         {
@@ -139,8 +139,8 @@ public class SceneStartupTests
             Assert.That(title.IsLoading, Is.False);
             Assert.That(title.IsLoaded, Is.False);
             Assert.That(TableData.Current, Is.Null);
-            Assert.That(title.transform.Find("StartButton").GetComponent<Button>().interactable, Is.False);
-            var retry = title.transform.Find("RetryButton").GetComponent<Button>();
+            Assert.That(title.transform.Find("StartButton").GetComponent<UIButton>().interactable, Is.False);
+            var retry = title.transform.Find("RetryButton").GetComponent<UIButton>();
             Assert.That(retry.gameObject.activeSelf, Is.True);
             title.EnterGame();
             yield return null;
@@ -151,7 +151,7 @@ public class SceneStartupTests
                 Addressables.AddResourceLocator(locator);
             }
             ResourceManager.ExceptionHandler = exceptionHandler;
-            retry.onClick.Invoke();
+            retry.Click();
             while (title.IsLoading && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
@@ -161,7 +161,7 @@ public class SceneStartupTests
             Assert.That(title.IsLoaded, Is.True);
             Assert.That(TableData.Current.Questions.Count, Is.GreaterThan(0));
             Assert.That(retry.gameObject.activeSelf, Is.False);
-            Assert.That(title.transform.Find("StartButton").GetComponent<Button>().interactable, Is.True);
+            Assert.That(title.transform.Find("StartButton").GetComponent<UIButton>().interactable, Is.True);
         }
         finally
         {

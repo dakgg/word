@@ -147,7 +147,7 @@ GameObject:
   - component: {fileID: 9064592352057373516}
   - component: {fileID: 6548421993580866803}
   - component: {fileID: 928473579332913998}
-  - component: {fileID: 5232763617238640285}
+  - component: {fileID: 4907652932276469020}
   m_Layer: 0
   m_Name: RetryButton
   m_TagString: Untagged
@@ -213,7 +213,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &5232763617238640285
+--- !u!114 &4907652932276469020
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -222,7 +222,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 4104208621374453394}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Script: {fileID: 11500000, guid: 3c8e1a34b00a44378442166441596dd0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
@@ -232,7 +232,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 0
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
@@ -254,9 +254,17 @@ MonoBehaviour:
     m_DisabledTrigger: Disabled
   m_Interactable: 1
   m_TargetGraphic: {fileID: 928473579332913998}
-  m_OnClick:
-    m_PersistentCalls:
-      m_Calls: []
+  _specialColorIntensity: 0
+  _targetGraphics:
+  - Target: {fileID: 928473579332913998}
+    Normal: {r: 0.14509805, g: 0.3882353, b: 0.92156863, a: 1}
+    Pressed: {r: 0.11380239, g: 0.30449829, b: 0.72279894, a: 1}
+    Disabled: {r: 0.11380239, g: 0.30449829, b: 0.72279894, a: 0.5019608}
+    Special: {r: 0.14509805, g: 0.3882353, b: 0.92156863, a: 1}
+  _buttonSoundClip: {fileID: 0}
+  _playDefaultSoundIfEmpty: 1
+  _isClickSound: 1
+  _useLongPress: 0
 --- !u!1 &4268627593182906743
 GameObject:
   m_ObjectHideFlags: 0
@@ -404,7 +412,7 @@ GameObject:
   - component: {fileID: 2821863020669513289}
   - component: {fileID: 3928261904994808236}
   - component: {fileID: 3028062563855767220}
-  - component: {fileID: 7856955866186557671}
+  - component: {fileID: 9155968789458169840}
   m_Layer: 0
   m_Name: StartButton
   m_TagString: Untagged
@@ -470,7 +478,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &7856955866186557671
+--- !u!114 &9155968789458169840
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -479,7 +487,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 5540478729010690637}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Script: {fileID: 11500000, guid: 3c8e1a34b00a44378442166441596dd0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
@@ -489,7 +497,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 0
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
@@ -511,9 +519,17 @@ MonoBehaviour:
     m_DisabledTrigger: Disabled
   m_Interactable: 0
   m_TargetGraphic: {fileID: 3028062563855767220}
-  m_OnClick:
-    m_PersistentCalls:
-      m_Calls: []
+  _specialColorIntensity: 0
+  _targetGraphics:
+  - Target: {fileID: 3028062563855767220}
+    Normal: {r: 0.14509805, g: 0.3882353, b: 0.92156863, a: 1}
+    Pressed: {r: 0.11380239, g: 0.30449829, b: 0.72279894, a: 1}
+    Disabled: {r: 0.11380239, g: 0.30449829, b: 0.72279894, a: 0.5019608}
+    Special: {r: 0.14509805, g: 0.3882353, b: 0.92156863, a: 1}
+  _buttonSoundClip: {fileID: 0}
+  _playDefaultSoundIfEmpty: 1
+  _isClickSound: 1
+  _useLongPress: 0
 --- !u!1 &5701987556508040781
 GameObject:
   m_ObjectHideFlags: 0
@@ -606,10 +622,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25cc3515edfca4275952a7f682d5d35f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_OpenAnimationSets: []
   _statusText: {fileID: 8421366754770220642}
-  _startButton: {fileID: 7856955866186557671}
-  _retryButton: {fileID: 5232763617238640285}
+  _startButton: {fileID: 9155968789458169840}
+  _retryButton: {fileID: 4907652932276469020}
 --- !u!1 &6005398951690075988
 GameObject:
   m_ObjectHideFlags: 0

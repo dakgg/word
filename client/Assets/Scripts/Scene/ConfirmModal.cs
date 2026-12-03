@@ -12,9 +12,9 @@ public class ConfirmModal : ModalView, IViewResult<bool>, IViewBackButtonListene
     [SerializeField]
     private TMP_Text _bodyText;
     [SerializeField]
-    private Button _noButton;
+    private UIButton _noButton;
     [SerializeField]
-    private Button _yesButton;
+    private UIButton _yesButton;
     [SerializeField]
     private UIAnimation _openAnimation;
     [SerializeField]
@@ -24,17 +24,17 @@ public class ConfirmModal : ModalView, IViewResult<bool>, IViewBackButtonListene
 
     private void Awake()
     {
-        _noButton.onClick.AddListener(() => Respond(false));
-        _yesButton.onClick.AddListener(() => Respond(true));
+        _noButton.AddButtonEvent(() => Respond(false));
+        _yesButton.AddButtonEvent(() => Respond(true));
     }
 
-    public void Show(string title, string body)
+    public void Show(string title, string body, bool yesEnabled = true)
     {
         _titleText.text = title;
         _bodyText.text = body;
         _isClosing = false;
         _noButton.interactable = true;
-        _yesButton.interactable = true;
+        _yesButton.interactable = yesEnabled;
         _openAnimation.ShowAnimation();
     }
 

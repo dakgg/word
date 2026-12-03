@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json;
 using UnityEngine;
 
 public enum GamePlayState
@@ -13,17 +14,14 @@ public enum GamePlayState
 [DisallowMultipleComponent]
 public class GameManager : MonoBehaviour
 {
-    public const float QuestionDuration = 5f;
-
-    [SerializeField, Min(0f)]
-    private float _feedbackDuration = 1.2f;
+    public const float QuestionDuration = 15f;
+    public const int RetryCost = 1;
 
     private static GameManager s_instance;
     private readonly List<QuestionTable> _questions = new List<QuestionTable>();
     private readonly List<string> _answers = new List<string>();
     private readonly List<int> _answerOrder = new List<int>();
-    private readonly HashSet<int> _bookmarkedQuestionIds = new HashSet<int>();
-    private float _feedbackRemaining;
+    private UserDataStore _userDataStore;
     private bool _hintAdPending;
 
     public static GameManager Instance
@@ -43,19 +41,46 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public int StageId { get; private set; }
-    public int QuestionIndex { get; private set; }
+    public int StageId
+    {
+        get; private set;
+    }
+    public int QuestionIndex
+    {
+        get; private set;
+    }
     public int QuestionCount => _questions.Count;
     public QuestionTable CurrentQuestion => _questions.Count == 0 ? null : _questions[QuestionIndex];
     public IReadOnlyList<string> Answers => _answers;
     public int SelectedAnswerIndex { get; private set; } = -1;
-    public int CorrectAnswerCount { get; private set; }
-    public int QuestionVersion { get; private set; }
-    public float RemainingSeconds { get; private set; }
-    public GamePlayState State { get; private set; }
+    public int CorrectAnswerCount
+    {
+        get; private set;
+    }
+    public int QuestionVersion
+    {
+        get; private set;
+    }
+    public float RemainingSeconds
+    {
+        get; private set;
+    }
+    public GamePlayState State
+    {
+        get; private set;
+    }
+    public bool LastResultCorrect
+    {
+        get; private set;
+    }
+    public bool CanRetry => UserData.Coins >= RetryCost;
     public bool IsTimerPaused => _hintAdPending;
-    public bool IsBookmarkReview { get; private set; }
+    public bool IsBookmarkReview
+    {
+        get; private set;
+    }
     public int BookmarkCount => GetBookmarkedQuestions().Count;
+    public UserData UserData => _userDataStore.Data;
 
     public event Action QuestionChanged;
     public event Action<float, float> TimeChanged;
@@ -84,7 +109,35 @@ public class GameManager : MonoBehaviour
         }
 
         s_instance = this;
+        LoadUserData();
         DontDestroyOnLoad(gameObject);
+    }
+
+    public void LoadUserData(string key = UserDataStore.DefaultKey)
+    {
+        _userDataStore = new UserDataStore(key);
+        try
+        {
+            _userDataStore.Load();
+        }
+        catch (Exception exception) when (exception is JsonException || exception is PlayerPrefsException)
+        {
+            Debug.LogWarning($"Unable to load user data: {exception.Message}");
+        }
+
+        BookmarksChanged?.Invoke();
+    }
+
+    public void SaveUserData()
+    {
+        try
+        {
+            _userDataStore.Save();
+        }
+        catch (Exception exception) when (exception is JsonException || exception is PlayerPrefsException)
+        {
+            Debug.LogWarning($"Unable to save user data: {exception.Message}");
+        }
     }
 
     public void StartStage(int stageId)
@@ -100,7 +153,7 @@ public class GameManager : MonoBehaviour
             .ThenBy(question => question.Id), false);
     }
 
-    public bool IsBookmarked(int questionId) => _bookmarkedQuestionIds.Contains(questionId);
+    public bool IsBookmarked(int questionId) => UserData.BookmarkedQuestionIndices.Contains(questionId);
 
     public bool ToggleBookmark(int questionId)
     {
@@ -109,11 +162,12 @@ public class GameManager : MonoBehaviour
             return false;
         }
 
-        if (!_bookmarkedQuestionIds.Remove(questionId))
+        if (!UserData.BookmarkedQuestionIndices.Remove(questionId))
         {
-            _bookmarkedQuestionIds.Add(questionId);
+            UserData.BookmarkedQuestionIndices.Add(questionId);
         }
 
+        SaveUserData();
         BookmarksChanged?.Invoke();
         return IsBookmarked(questionId);
     }
@@ -122,7 +176,7 @@ public class GameManager : MonoBehaviour
     {
         var questions = TableData.Current?.Questions;
         return questions == null ? new List<QuestionTable>()
-            : _bookmarkedQuestionIds.Select(questions.GetOrDefault)
+            : UserData.BookmarkedQuestionIndices.Select(questions.GetOrDefault)
                 .Where(question => question != null).OrderBy(question => question.Id).ToList();
     }
 
@@ -187,14 +241,6 @@ public class GameManager : MonoBehaviour
                 ResolveQuestion(false, true);
             }
         }
-        else if (State == GamePlayState.ShowingResult)
-        {
-            _feedbackRemaining -= Time.unscaledDeltaTime;
-            if (_feedbackRemaining <= 0f)
-            {
-                AdvanceQuestion();
-            }
-        }
     }
 
     public bool SubmitAnswer(int answerIndex)
@@ -213,14 +259,42 @@ public class GameManager : MonoBehaviour
     private void ResolveQuestion(bool correct, bool timedOut)
     {
         State = GamePlayState.ShowingResult;
-        _feedbackRemaining = _feedbackDuration;
+        LastResultCorrect = correct;
         _hintAdPending = false;
         if (correct)
         {
             CorrectAnswerCount++;
+            UserData.LastSucceededQuestionIndex = CurrentQuestion.Id;
+            SaveUserData();
         }
 
         QuestionResolved?.Invoke(correct, timedOut);
+    }
+
+    // After a correct answer the player moves on explicitly, once the explanation has been read.
+    public bool ContinueAfterSuccess()
+    {
+        if (State != GamePlayState.ShowingResult || !LastResultCorrect)
+        {
+            return false;
+        }
+
+        AdvanceQuestion();
+        return true;
+    }
+
+    // After a wrong answer or a timeout the player may pay RetryCost coins to attempt the same question again.
+    public bool RetryQuestion()
+    {
+        if (State != GamePlayState.ShowingResult || LastResultCorrect || !CanRetry)
+        {
+            return false;
+        }
+
+        UserData.Coins -= RetryCost;
+        SaveUserData();
+        StartQuestion();
+        return true;
     }
 
     private void AdvanceQuestion()
@@ -265,6 +339,22 @@ public class GameManager : MonoBehaviour
         _hintAdPending = false;
         RemainingSeconds = 0f;
         QuestionVersion++;
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused && s_instance == this)
+        {
+            SaveUserData();
+        }
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (s_instance == this)
+        {
+            SaveUserData();
+        }
     }
 
     private void OnDestroy()

@@ -29,5 +29,9 @@ public class QuestionTable : TableData.KeyBase<QuestionTable>
     [JsonProperty("hint")]
     public string Hint { get; private set; } = "";
 
+    // Shown after a correct answer. Empty when the sheet has no explanation for the question.
+    [JsonProperty("explanation")]
+    public string Explanation { get; private set; } = "";
+
     public override int GetId() => Id;
 }

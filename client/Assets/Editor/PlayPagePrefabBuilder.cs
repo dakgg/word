@@ -1,4 +1,5 @@
 using System.Linq;
+using Dakgg.UI;
 using TMPro;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
@@ -7,6 +8,8 @@ using UnityEngine.UI;
 
 public static partial class PlayPagePrefabBuilder
 {
+    // Layout values below are authored for a 360 x 640 design; the canvas reference is 1080 x 1920 (3x).
+    private const float UiScale = 3f;
     private const string PrefabPath = "Assets/Graphic/UI/Prefab/View/PlayPage.prefab";
     private const string SpriteDirectory = "Assets/Graphic/UI/Sprite/";
     private static readonly Color s_canvas = new Color32(242, 242, 247, 255);
@@ -37,15 +40,13 @@ public static partial class PlayPagePrefabBuilder
             root.GetComponent<Image>().color = s_canvas;
             var safeArea = Rect("SafeArea", root.transform, 0f, 0f, 0f, 0f);
             Stretch(safeArea);
-            var layout = Rect("PlayLayout", safeArea, 0f, 0f, 360f, 640f);
-            layout.anchorMin = layout.anchorMax = new Vector2(0.5f, 0.5f);
-            layout.pivot = new Vector2(0.5f, 0.5f);
-            layout.anchoredPosition = Vector2.zero;
+            var layout = Rect("PlayLayout", safeArea, 0f, 0f, 0f, 0f);
+            Stretch(layout);
 
-            Text("Heading", layout, font, "플레이", 24f, 33f, 220f, 36f, 24f, s_primary, true);
+            Text("Heading", layout, font, "플레이", 24f, 33f, 160f, 36f, 24f, s_primary, true);
+            var coins = Text("Coins", layout, font, "코인 10", 196f, 40f, 140f, 28f, 16f, s_text, true, TextAlignmentOptions.Right);
             var stage = Text("Stage", layout, font, "스테이지 01", 24f, 10f, 220f, 20f, 10f, s_muted);
             var progress = Text("Progress", layout, font, "문제 01 / 10", 24f, 70f, 120f, 24f, 12f, s_muted);
-            var time = Text("RemainingTime", layout, font, "남은 시간 00:05", 144f, 70f, 192f, 24f, 14f, s_text, true, TextAlignmentOptions.Right);
             var track = Rect("TimerTrack", layout, 24f, 100f, 312f, 4f);
             var trackImage = track.gameObject.AddComponent<Image>();
             trackImage.sprite = timer;
@@ -61,14 +62,14 @@ public static partial class PlayPagePrefabBuilder
             fill.raycastTarget = false;
 
             Text("QuestionLabel", layout, font, "문제", 24f, 130f, 312f, 22f, 12f, s_muted, true);
-            var bookmark = Button("BookmarkButton", layout, panel, 264f, 120f, 72f, 44f, Color.white);
+            var bookmark = Button("BookmarkButton", layout, panel, 264f, 120f, 72f, 44f, Color.white, false);
             var bookmarkLabel = Text("Label", bookmark.transform, font, "북마크", 0f, 0f, 72f, 44f, 12f, s_primary, true, TextAlignmentOptions.Center);
             var question = Text("Question", layout, font, "대한민국의 국기 이름은 무엇일까요?", 24f, 160f, 312f, 68f, 22f, s_text, true, TextAlignmentOptions.TopLeft);
             question.enableAutoSizing = true;
-            question.fontSizeMin = 15f;
-            question.fontSizeMax = 22f;
+            question.fontSizeMin = 15f * UiScale;
+            question.fontSizeMax = 22f * UiScale;
 
-            var answerButtons = new Button[4];
+            var answerButtons = new UIButton[4];
             var answerTexts = new TMP_Text[4];
             var answerStatuses = new TMP_Text[4];
             var examples = new[] { "태극기", "성조기", "일장기", "유니언잭" };
@@ -76,15 +77,12 @@ public static partial class PlayPagePrefabBuilder
             {
                 var x = i % 2 == 0 ? 24f : 186f;
                 var y = i < 2 ? 244f : 308f;
-                var button = Button($"Answer{i + 1}", layout, panel, x, y, 150f, 52f, Color.white);
-                var answerColors = button.colors;
-                answerColors.disabledColor = Color.white;
-                button.colors = answerColors;
+                var button = Button($"Answer{i + 1}", layout, panel, x, y, 150f, 52f, Color.white, true, false);
                 answerButtons[i] = button;
                 var label = Text("Label", button.transform, font, examples[i], 10f, 6f, 130f, 40f, 14f, s_text, true, TextAlignmentOptions.Center);
                 label.enableAutoSizing = true;
-                label.fontSizeMin = 10f;
-                label.fontSizeMax = 14f;
+                label.fontSizeMin = 10f * UiScale;
+                label.fontSizeMax = 14f * UiScale;
                 answerTexts[i] = label;
                 var status = Text("Status", button.transform, font, string.Empty, 10f, 4f, 130f, 18f, 10f, s_text, true, TextAlignmentOptions.Center);
                 status.gameObject.SetActive(false);
@@ -110,19 +108,25 @@ public static partial class PlayPagePrefabBuilder
             Text("Heading", help, font, "힌트", 16f, 13f, 280f, 30f, 15f, s_primary, true);
             var hint = Text("Hint", help, font, string.Empty, 16f, 47f, 280f, 52f, 16f, s_text, true, TextAlignmentOptions.TopLeft);
             hint.enableAutoSizing = true;
-            hint.fontSizeMin = 11f;
-            hint.fontSizeMax = 16f;
+            hint.fontSizeMin = 11f * UiScale;
+            hint.fontSizeMax = 16f * UiScale;
             Text("Description", help, font, "힌트를 참고해 답을 골라 보세요.", 16f, 98f, 280f, 28f, 11f, s_muted);
             help.gameObject.SetActive(false);
 
-            var feedback = Rect("FeedbackPanel", layout, 24f, 380f, 312f, 146f);
+            var feedback = Rect("FeedbackPanel", layout, 24f, 380f, 312f, 172f);
             var feedbackImage = feedback.gameObject.AddComponent<Image>();
             feedbackImage.sprite = success;
             feedbackImage.type = Image.Type.Sliced;
             feedbackImage.raycastTarget = false;
-            var feedbackHeading = Text("Heading", feedback, font, "문제 성공", 16f, 13f, 280f, 30f, 13f, s_text, true);
-            var feedbackTitle = Text("Title", feedback, font, "정답이에요!", 16f, 47f, 280f, 40f, 23f, s_text, true);
-            var feedbackDetail = Text("Detail", feedback, font, string.Empty, 16f, 94f, 280f, 36f, 12f, s_text);
+            var feedbackHeading = Text("Heading", feedback, font, "문제 성공", 16f, 13f, 280f, 20f, 13f, s_text, true);
+            var feedbackTitle = Text("Title", feedback, font, "정답이에요!", 16f, 36f, 280f, 32f, 22f, s_text, true);
+            // Explanation after a correct answer, or the failure reason.
+            var feedbackDetail = Text("Detail", feedback, font, string.Empty, 16f, 70f, 280f, 52f, 12f, s_text, false, TextAlignmentOptions.TopLeft);
+            feedbackDetail.enableAutoSizing = true;
+            feedbackDetail.fontSizeMin = 10f * UiScale;
+            feedbackDetail.fontSizeMax = 12f * UiScale;
+            var nextButton = Button("NextButton", feedback, panel, 16f, 124f, 280f, 40f, new Color32(24, 114, 61, 255));
+            var nextButtonLabel = Text("Label", nextButton.transform, font, "다음 문제", 0f, 0f, 280f, 40f, 14f, Color.white, true, TextAlignmentOptions.Center);
             feedback.gameObject.SetActive(false);
             var banner = Rect("BannerPlaceholder", layout, 0f, 566f, 360f, 50f);
             var bannerImage = banner.gameObject.AddComponent<Image>();
@@ -133,10 +137,9 @@ public static partial class PlayPagePrefabBuilder
             var page = root.AddComponent<PlayPage>();
             var serialized = new SerializedObject(page);
             Set(serialized, "_safeArea", safeArea);
-            Set(serialized, "_layout", layout);
             Set(serialized, "_stageText", stage);
             Set(serialized, "_progressText", progress);
-            Set(serialized, "_timerText", time);
+            Set(serialized, "_coinText", coins);
             Set(serialized, "_timerFill", fill);
             Set(serialized, "_questionText", question);
             Set(serialized, "_answerSprite", panel);
@@ -153,6 +156,8 @@ public static partial class PlayPagePrefabBuilder
             Set(serialized, "_feedbackHeading", feedbackHeading);
             Set(serialized, "_feedbackTitle", feedbackTitle);
             Set(serialized, "_feedbackDetail", feedbackDetail);
+            Set(serialized, "_nextButton", nextButton);
+            Set(serialized, "_nextButtonText", nextButtonLabel);
             Set(serialized, "_questionAnimation", QuestionEntry(layout));
             Set(serialized, "_feedbackAnimation", Reveal(feedback.gameObject));
             Set(serialized, "_hintAnimation", Reveal(help.gameObject));
@@ -194,7 +199,7 @@ public static partial class PlayPagePrefabBuilder
         var importer = (TextureImporter)AssetImporter.GetAtPath(path);
         importer.textureType = TextureImporterType.Sprite;
         importer.spriteImportMode = SpriteImportMode.Single;
-        importer.spritePixelsPerUnit = 300f;
+        importer.spritePixelsPerUnit = 100f;
         importer.spriteBorder = border;
         importer.mipmapEnabled = false;
         importer.alphaIsTransparency = true;
@@ -212,7 +217,7 @@ public static partial class PlayPagePrefabBuilder
         text += "스테이지 플레이 목록으로 문제 남은 시간 힌트가 필요하신가요? "
             + "광고 버튼을 누르면 힌트를 볼 수 있어요. 광고 보고 힌트 보기 힌트를 참고해 답을 골라 보세요. "
             + "문제 성공 실패 정답이에요! 시간이 끝났어요! 아쉬워요! 다음 문제로 넘어갑니다. "
-            + "제한 시간 5초가 지났어요. 선택한 답이 정답과 달라요. 스테이지를 마쳤어요. 정답 오답 광고 영역 0123456789:/ "
+            + "제한 시간 15초가 지났어요. 선택한 답이 정답과 달라요. 스테이지를 마쳤어요. 정답 오답 광고 영역 0123456789:/ "
             + "북마크 저장됨 북마크한 문제 다시 풀기 나의 진행 스테이지 목록 완료 진행 중 시작 전 표시할 스테이지가 없습니다. 개 › Yes No 다시 풀까요?";
         var characters = new string(text.Where(character => !char.IsControl(character) && !font.HasCharacter(character))
             .Distinct().ToArray());
@@ -237,8 +242,8 @@ public static partial class PlayPagePrefabBuilder
         rect.SetParent(parent, false);
         rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0f, 1f);
-        rect.anchoredPosition = new Vector2(x, -y);
-        rect.sizeDelta = new Vector2(width, height);
+        rect.anchoredPosition = new Vector2(x, -y) * UiScale;
+        rect.sizeDelta = new Vector2(width, height) * UiScale;
         return rect;
     }
 
@@ -257,7 +262,7 @@ public static partial class PlayPagePrefabBuilder
         var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
         text.font = font;
         text.text = value;
-        text.fontSize = size;
+        text.fontSize = size * UiScale;
         text.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
         text.color = color;
         text.alignment = alignment;
@@ -268,21 +273,28 @@ public static partial class PlayPagePrefabBuilder
         return text;
     }
 
-    private static Button Button(string name, Transform parent, Sprite sprite,
-        float x, float y, float width, float height, Color color)
+    private static UIButton Button(string name, Transform parent, Sprite sprite,
+        float x, float y, float width, float height, Color color,
+        bool tint = true, bool dimWhenDisabled = true)
     {
         var rect = Rect(name, parent, x, y, width, height);
         var image = rect.gameObject.AddComponent<Image>();
         image.sprite = sprite;
         image.type = Image.Type.Sliced;
         image.color = color;
-        var button = rect.gameObject.AddComponent<Button>();
+        var button = rect.gameObject.AddComponent<UIButton>();
         button.targetGraphic = image;
-        var colors = button.colors;
-        colors.highlightedColor = new Color(0.96f, 0.96f, 0.98f, 1f);
-        colors.pressedColor = new Color(0.86f, 0.9f, 1f, 1f);
-        colors.disabledColor = new Color(1f, 1f, 1f, 0.4f);
-        button.colors = colors;
+        button.transition = Selectable.Transition.None;
+        if (tint)
+        {
+            var pressed = new Color(color.r * 0.86f, color.g * 0.9f, color.b, color.a);
+            var disabled = dimWhenDisabled ? new Color(color.r, color.g, color.b, color.a * 0.4f) : color;
+            button.SetTargetGraphicList(new System.Collections.Generic.List<UIButton.TargetGraphic>
+            {
+                new UIButton.TargetGraphic { Target = image, Normal = color, Pressed = pressed, Disabled = disabled, Special = color },
+            });
+        }
+
         return button;
     }
 
