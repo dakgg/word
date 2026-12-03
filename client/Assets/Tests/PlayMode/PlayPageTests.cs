@@ -64,6 +64,9 @@ public class PlayPageTests
         Assert.That(_play.transform.Find("SafeArea/PlayLayout/NextButton"), Is.Null);
         Assert.That(_play.transform.Find("SafeArea/PlayLayout/BackButton"), Is.Null);
         Assert.That(_play.transform.Find("SafeArea/PlayLayout/BookmarkButton"), Is.Not.Null);
+        var bookmarkRect = (RectTransform)_play.transform.Find("SafeArea/PlayLayout/BookmarkButton");
+        Assert.That(bookmarkRect.rect.width, Is.EqualTo(50.4f * 3f).Within(0.1f));
+        Assert.That(bookmarkRect.rect.height, Is.EqualTo(30.8f * 3f).Within(0.1f));
         Assert.That(FindText("Question").text, Is.EqualTo(QuestionAt(2, 1).Question));
         var answers = _play.GetComponentsInChildren<UIButton>().Where(button => button.name.StartsWith("Answer")).ToArray();
         Assert.That(answers.Length, Is.EqualTo(4));
@@ -95,7 +98,10 @@ public class PlayPageTests
         restored.Load();
         Assert.That(restored.Data.LastSucceededQuestionIndex, Is.EqualTo(_play.CurrentQuestion.Id));
         Assert.That(FindText("FeedbackPanel/Title").text, Is.EqualTo("정답이에요!"));
-        Assert.That(FindText("FeedbackPanel/Detail").text, Is.EqualTo($"정답은 ‘{_play.CurrentQuestion.Answers[0]}’예요."));
+        // The sheet's explanation, or the answer sentence when the sheet has none for this question.
+        var explanation = _play.CurrentQuestion.Explanation;
+        Assert.That(FindText("FeedbackPanel/Detail").text, Is.EqualTo(string.IsNullOrWhiteSpace(explanation)
+            ? $"정답은 ‘{_play.CurrentQuestion.Answers[0]}’예요." : explanation));
         Assert.That(_play.IsHintVisible, Is.False);
         var next = _play.transform.Find("SafeArea/PlayLayout/FeedbackPanel/NextButton").GetComponent<UIButton>();
         Assert.That(next.gameObject.activeInHierarchy, Is.True);
@@ -415,7 +421,7 @@ public class PlayPageTests
         yield return new WaitForSecondsRealtime(0.25f);
         Assert.That(modal.transform.Find("SafeArea/ModalLayout/Panel/Title").GetComponent<TMP_Text>().text, Is.EqualTo("다시 도전할까요?"));
         Assert.That(modal.transform.Find("SafeArea/ModalLayout/Panel/Body").GetComponent<TMP_Text>().text,
-            Is.EqualTo("코인 1개를 사용해\n이 문제를 다시 풀까요?\n보유 코인 5개"));
+            Is.EqualTo("코인 1개를 사용해\n이 문제를 다시 풀까요?"));
         Capture("word-retry-modal.png");
         yield return null;
         modal.transform.Find("SafeArea/ModalLayout/Panel/YesButton").GetComponent<UIButton>().Click();
@@ -478,6 +484,103 @@ public class PlayPageTests
         modal.transform.Find("SafeArea/ModalLayout/Panel/NoButton").GetComponent<UIButton>().Click();
         yield return new WaitForSecondsRealtime(0.4f);
         Assert.That(game.UserData.Coins, Is.Zero);
+        Assert.That(_stages.IsViewFocused, Is.True);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator TopBarHasOptionsButtonCoinsAndBlueTimerFill()
+    {
+        var layout = _play.transform.Find("SafeArea/PlayLayout");
+        var options = (RectTransform)layout.Find("OptionsButton");
+        var coins = (RectTransform)layout.Find("Coins");
+        Assert.That(options.GetComponent<UIButton>(), Is.Not.Null);
+        Assert.That(FindText("OptionsButton/Label").text, Is.EqualTo("옵션"));
+        Assert.That(options.anchoredPosition.x, Is.LessThan(coins.anchoredPosition.x));
+        Assert.That(FindText("Coins").alignment, Is.EqualTo(TextAlignmentOptions.Right));
+        Assert.That(layout.Find("TimerTrack/TimerFill").GetComponent<Image>().color, Is.EqualTo((Color)new Color32(37, 99, 235, 255)));
+        yield return new WaitForSecondsRealtime(0.2f);
+        Capture("word-play-topbar.png");
+        yield return null;
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator OptionsWindowPausesTimerAndContinueResumesSameQuestion()
+    {
+        var game = GameManager.Instance;
+        var questionId = _play.CurrentQuestion.Id;
+        var options = _play.transform.Find("SafeArea/PlayLayout/OptionsButton").GetComponent<UIButton>();
+        options.Click();
+        var modal = (OptionModal)null;
+        var deadline = Time.realtimeSinceStartup + 5f;
+        while (!ViewManager.TryGetActive(out modal) && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+
+        Assert.That(modal, Is.Not.Null);
+        yield return new WaitForSecondsRealtime(0.25f);
+        Assert.That(game.IsTimerPaused, Is.True);
+        Assert.That(modal.transform.Find("SafeArea/ModalLayout/Panel/Title").GetComponent<TMP_Text>().text, Is.EqualTo("옵션"));
+        Assert.That(modal.transform.Find("SafeArea/ModalLayout/Panel/ResumeButton/Label").GetComponent<TMP_Text>().text, Is.EqualTo("계속하기"));
+        Assert.That(modal.transform.Find("SafeArea/ModalLayout/Panel/LeaveButton/Label").GetComponent<TMP_Text>().text, Is.EqualTo("나가기"));
+        var soundButton = modal.transform.Find("SafeArea/ModalLayout/Panel/SoundButton").GetComponent<UIButton>();
+        var soundValue = modal.transform.Find("SafeArea/ModalLayout/Panel/SoundButton/Pill/Value").GetComponent<TMP_Text>();
+        Assert.That(game.SoundEnabled, Is.True);
+        Assert.That(soundValue.text, Is.EqualTo("켜짐"));
+        soundButton.Click();
+        Assert.That(game.SoundEnabled, Is.False);
+        Assert.That(AudioListener.volume, Is.EqualTo(0f));
+        Assert.That(soundValue.text, Is.EqualTo("꺼짐"));
+        Capture("word-options-modal-sound-off.png");
+        soundButton.Click();
+        Assert.That(game.SoundEnabled, Is.True);
+        Assert.That(AudioListener.volume, Is.EqualTo(1f));
+        Assert.That(soundValue.text, Is.EqualTo("켜짐"));
+        var remaining = game.RemainingSeconds;
+        Capture("word-options-modal.png");
+        yield return new WaitForSecondsRealtime(0.5f);
+        Assert.That(game.RemainingSeconds, Is.EqualTo(remaining).Within(0.001f));
+        modal.transform.Find("SafeArea/ModalLayout/Panel/ResumeButton").GetComponent<UIButton>().Click();
+        yield return new WaitForSecondsRealtime(0.4f);
+        Assert.That(game.IsTimerPaused, Is.False);
+        Assert.That(_play.CurrentQuestion.Id, Is.EqualTo(questionId));
+        Assert.That(_play.IsViewFocused, Is.True);
+        yield return new WaitForSecondsRealtime(0.3f);
+        Assert.That(game.RemainingSeconds, Is.LessThan(remaining));
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator OptionsLeaveReturnsToStagesAndOptionsAreDisabledOnResultScreens()
+    {
+        var game = GameManager.Instance;
+        var options = _play.transform.Find("SafeArea/PlayLayout/OptionsButton").GetComponent<UIButton>();
+        game.UserData.Coins = 5;
+        _play.SelectAnswer(game.Answers.ToList().IndexOf(_play.CurrentQuestion.Answers[0]));
+        Assert.That(options.interactable, Is.False);
+        options.Click();
+        yield return new WaitForSecondsRealtime(0.3f);
+        Assert.That(game.IsTimerPaused, Is.False);
+        _play.ContinueToNextQuestion();
+        yield return null;
+        Assert.That(options.interactable, Is.True);
+        options.Click();
+        var modal = (OptionModal)null;
+        var deadline = Time.realtimeSinceStartup + 5f;
+        while (!ViewManager.TryGetActive(out modal) && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+
+        Assert.That(modal, Is.Not.Null);
+        yield return new WaitForSecondsRealtime(0.25f);
+        modal.transform.Find("SafeArea/ModalLayout/Panel/LeaveButton").GetComponent<UIButton>().Click();
+        yield return new WaitForSecondsRealtime(0.4f);
+        Assert.That(game.State, Is.EqualTo(GamePlayState.Idle));
+        Assert.That(game.IsTimerPaused, Is.False);
+        Assert.That(_play.IsViewActive, Is.False);
         Assert.That(_stages.IsViewFocused, Is.True);
         LogAssert.NoUnexpectedReceived();
     }

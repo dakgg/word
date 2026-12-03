@@ -80,7 +80,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2651821256082547845}
+  - {fileID: 1396261652397591883}
   m_Father: {fileID: 8260409883928188022}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
@@ -754,6 +754,8 @@ MonoBehaviour:
   _bodyText: {fileID: 2505268846133234377}
   _noButton: {fileID: 9124824753415383313}
   _yesButton: {fileID: 5005819046415417317}
+  _noLabel: {fileID: 8388625852580100403}
+  _yesLabel: {fileID: 5404043640693922766}
   _openAnimation: {fileID: 1926635045922096038}
   _closeClip: {fileID: 7400000, guid: 0fb96873b65b04b7e9c3d1a2f6a450a9, type: 2}
 --- !u!225 &719051993085675589
@@ -786,7 +788,7 @@ MonoBehaviour:
   DelayOnFirstFrame: 0
   LoopOffsetRatio: 0
   EditingClips: []
---- !u!1 &8289028903525370250
+--- !u!1 &7876881211282212509
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -794,9 +796,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2651821256082547845}
-  - component: {fileID: 6899607214036257119}
-  - component: {fileID: 6273863189918121599}
+  - component: {fileID: 1396261652397591883}
+  - component: {fileID: 6015167504952608293}
+  - component: {fileID: 5404043640693922766}
   m_Layer: 5
   m_Name: Label
   m_TagString: Untagged
@@ -804,13 +806,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!224 &2651821256082547845
+--- !u!224 &1396261652397591883
 RectTransform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8289028903525370250}
+  m_GameObject: {fileID: 7876881211282212509}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -823,21 +825,21 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 384, y: 144}
   m_Pivot: {x: 0, y: 1}
---- !u!222 &6899607214036257119
+--- !u!222 &6015167504952608293
 CanvasRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8289028903525370250}
+  m_GameObject: {fileID: 7876881211282212509}
   m_CullTransparentMesh: 1
---- !u!114 &6273863189918121599
+--- !u!114 &5404043640693922766
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8289028903525370250}
+  m_GameObject: {fileID: 7876881211282212509}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}

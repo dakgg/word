@@ -23,6 +23,7 @@ public class GameManager : MonoBehaviour
     private readonly List<int> _answerOrder = new List<int>();
     private UserDataStore _userDataStore;
     private bool _hintAdPending;
+    private bool _paused;
 
     public static GameManager Instance
     {
@@ -74,7 +75,7 @@ public class GameManager : MonoBehaviour
         get; private set;
     }
     public bool CanRetry => UserData.Coins >= RetryCost;
-    public bool IsTimerPaused => _hintAdPending;
+    public bool IsTimerPaused => _hintAdPending || _paused;
     public bool IsBookmarkReview
     {
         get; private set;
@@ -125,8 +126,20 @@ public class GameManager : MonoBehaviour
             Debug.LogWarning($"Unable to load user data: {exception.Message}");
         }
 
+        ApplySound();
         BookmarksChanged?.Invoke();
     }
+
+    public bool SoundEnabled => UserData.SoundEnabled;
+
+    public void SetSoundEnabled(bool enabled)
+    {
+        UserData.SoundEnabled = enabled;
+        ApplySound();
+        SaveUserData();
+    }
+
+    private void ApplySound() => AudioListener.volume = UserData.SoundEnabled ? 1f : 0f;
 
     public void SaveUserData()
     {
@@ -210,6 +223,7 @@ public class GameManager : MonoBehaviour
         RemainingSeconds = QuestionDuration;
         State = GamePlayState.Playing;
         _hintAdPending = false;
+        _paused = false;
         _answerOrder.Clear();
         for (var i = 0; i < CurrentQuestion.Answers.Length; i++)
         {
@@ -232,7 +246,7 @@ public class GameManager : MonoBehaviour
 
     private void Update()
     {
-        if (State == GamePlayState.Playing && !_hintAdPending)
+        if (State == GamePlayState.Playing && !IsTimerPaused)
         {
             RemainingSeconds = Mathf.Max(0f, RemainingSeconds - Time.unscaledDeltaTime);
             TimeChanged?.Invoke(RemainingSeconds, QuestionDuration);
@@ -333,10 +347,17 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
+    // Pauses the question timer while a window such as the options window is open.
+    public void SetPaused(bool paused)
+    {
+        _paused = paused && State == GamePlayState.Playing;
+    }
+
     public void StopStage()
     {
         State = GamePlayState.Idle;
         _hintAdPending = false;
+        _paused = false;
         RemainingSeconds = 0f;
         QuestionVersion++;
     }

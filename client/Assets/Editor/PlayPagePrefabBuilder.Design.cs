@@ -10,6 +10,7 @@ public static partial class PlayPagePrefabBuilder
     private const string StageCellPath = "Assets/Graphic/UI/Prefab/StageCell.prefab";
     private const string GamePagePath = "Assets/Graphic/UI/Prefab/View/GamePage.prefab";
     private const string ConfirmModalPath = "Assets/Graphic/UI/Prefab/View/ConfirmModal.prefab";
+    private const string OptionModalPath = "Assets/Graphic/UI/Prefab/View/OptionModal.prefab";
 
     [MenuItem("Word/UI/Rebuild Design Prefabs")]
     public static void BuildAll()
@@ -26,6 +27,7 @@ public static partial class PlayPagePrefabBuilder
         BuildStageCell(font, surface);
         BuildStages(font, panel, surface);
         BuildConfirmModal(font, panel, surface);
+        BuildOptionModal(font, panel, surface);
         Build();
         AssetDatabase.SaveAssets();
     }
@@ -199,22 +201,83 @@ public static partial class PlayPagePrefabBuilder
             var title = Text("Title", dialog, font, "북마크 다시 풀기", 20f, 15f, 272f, 36f, 20f, s_text, true);
             var body = Text("Body", dialog, font, "북마크한 문제 12개를\n다시 풀까요?", 20f, 61f, 272f, 72f, 15f, s_text, false, TextAlignmentOptions.TopLeft);
             var no = Button("NoButton", dialog, panel, 20f, 152f, 128f, 48f, Color.white);
-            Text("Label", no.transform, font, "No", 0f, 0f, 128f, 48f, 15f, s_muted, true, TextAlignmentOptions.Center);
+            var noLabel = Text("Label", no.transform, font, "No", 0f, 0f, 128f, 48f, 15f, s_muted, true, TextAlignmentOptions.Center);
             var yes = Button("YesButton", dialog, surface, 164f, 152f, 128f, 48f, s_primary);
             yes.image.pixelsPerUnitMultiplier = 16f / 12f;
-            Text("Label", yes.transform, font, "Yes", 0f, 0f, 128f, 48f, 15f, Color.white, true, TextAlignmentOptions.Center);
+            var yesLabel = Text("Label", yes.transform, font, "Yes", 0f, 0f, 128f, 48f, 15f, Color.white, true, TextAlignmentOptions.Center);
             var modal = root.AddComponent<ConfirmModal>();
             var serialized = new SerializedObject(modal);
             Set(serialized, "_titleText", title);
             Set(serialized, "_bodyText", body);
             Set(serialized, "_noButton", no);
             Set(serialized, "_yesButton", yes);
+            Set(serialized, "_noLabel", noLabel);
+            Set(serialized, "_yesLabel", yesLabel);
             var entry = ModalEntry(root, out var close);
             Set(serialized, "_openAnimation", entry);
             Set(serialized, "_closeClip", close);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             PrefabUtility.SaveAsPrefabAsset(root, ConfirmModalPath);
             RegisterView(ConfirmModalPath, "ConfirmModal@View");
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    private static void BuildOptionModal(TMP_FontAsset font, Sprite panel, Sprite surface)
+    {
+        var root = new GameObject("OptionModal", typeof(RectTransform));
+        root.layer = 5;
+        Stretch((RectTransform)root.transform);
+        try
+        {
+            var background = Rect("Background", root.transform, 0f, 0f, 0f, 0f);
+            Stretch(background);
+            background.gameObject.AddComponent<Image>().color = new Color(28f / 255f, 28f / 255f, 30f / 255f, 0.44f);
+            var safeArea = Rect("SafeArea", root.transform, 0f, 0f, 0f, 0f);
+            Stretch(safeArea);
+            safeArea.gameObject.AddComponent<SafeArea>();
+            var layout = Rect("ModalLayout", safeArea, 0f, 0f, 0f, 0f);
+            Stretch(layout);
+            var dialog = Rect("Panel", layout, 0f, 0f, 312f, 224f);
+            dialog.anchorMin = dialog.anchorMax = dialog.pivot = new Vector2(0.5f, 0.5f);
+            dialog.anchoredPosition = Vector2.zero;
+            var image = dialog.gameObject.AddComponent<Image>();
+            image.sprite = surface;
+            image.type = Image.Type.Sliced;
+            Text("Title", dialog, font, "옵션", 20f, 15f, 272f, 36f, 20f, s_text, true);
+            var sound = Button("SoundButton", dialog, surface, 20f, 52f, 272f, 48f, new Color32(242, 242, 247, 255));
+            sound.image.pixelsPerUnitMultiplier = 16f / 12f;
+            Text("Label", sound.transform, font, "소리", 16f, 0f, 120f, 48f, 15f, s_text, true, TextAlignmentOptions.Left);
+            var pill = Rect("Pill", sound.transform, 192f, 12f, 64f, 24f);
+            var pillImage = pill.gameObject.AddComponent<Image>();
+            pillImage.sprite = surface;
+            pillImage.type = Image.Type.Sliced;
+            pillImage.pixelsPerUnitMultiplier = 16f / 12f;
+            pillImage.color = s_primary;
+            pillImage.raycastTarget = false;
+            var soundValue = Text("Value", pill, font, "켜짐", 0f, 0f, 64f, 24f, 13f, Color.white, true, TextAlignmentOptions.Center);
+            Text("Body", dialog, font, "플레이를 잠시 멈췄어요.\n나가면 처음부터 다시 풀어요.", 20f, 108f, 272f, 42f, 12f, s_muted, false, TextAlignmentOptions.TopLeft);
+            var resume = Button("ResumeButton", dialog, panel, 20f, 152f, 128f, 48f, Color.white);
+            Text("Label", resume.transform, font, "계속하기", 0f, 0f, 128f, 48f, 15f, s_muted, true, TextAlignmentOptions.Center);
+            var leave = Button("LeaveButton", dialog, surface, 164f, 152f, 128f, 48f, s_primary);
+            leave.image.pixelsPerUnitMultiplier = 16f / 12f;
+            Text("Label", leave.transform, font, "나가기", 0f, 0f, 128f, 48f, 15f, Color.white, true, TextAlignmentOptions.Center);
+            var modal = root.AddComponent<OptionModal>();
+            var serialized = new SerializedObject(modal);
+            Set(serialized, "_soundButton", sound);
+            Set(serialized, "_soundValue", soundValue);
+            Set(serialized, "_soundPill", pillImage);
+            Set(serialized, "_resumeButton", resume);
+            Set(serialized, "_leaveButton", leave);
+            var entry = ModalEntry(root, out var close);
+            Set(serialized, "_openAnimation", entry);
+            Set(serialized, "_closeClip", close);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, OptionModalPath);
+            RegisterView(OptionModalPath, "OptionModal@View");
         }
         finally
         {

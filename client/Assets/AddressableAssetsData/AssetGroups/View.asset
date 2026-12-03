@@ -33,6 +33,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - $View
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c3cc7d329cef7490696ef5de179941c5
+    m_Address: OptionModal@View
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - $View
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c6aa5fa8c3f9d45f6869ae3c82ed9cd8
     m_Address: LogoPage@View
     m_ReadOnly: 1

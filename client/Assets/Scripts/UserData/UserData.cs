@@ -12,6 +12,13 @@ public sealed class UserData
         set;
     } = StartingCoins;
 
+    [JsonProperty("soundEnabled")]
+    public bool SoundEnabled
+    {
+        get;
+        set;
+    } = true;
+
     // Store QuestionTable.Id, rather than the position within a stage.
     [JsonProperty("lastSucceededQuestionIndex")]
     public int LastSucceededQuestionIndex

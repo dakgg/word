@@ -43,9 +43,12 @@ public static partial class PlayPagePrefabBuilder
             var layout = Rect("PlayLayout", safeArea, 0f, 0f, 0f, 0f);
             Stretch(layout);
 
-            Text("Heading", layout, font, "플레이", 24f, 33f, 160f, 36f, 24f, s_primary, true);
-            var coins = Text("Coins", layout, font, "코인 10", 196f, 40f, 140f, 28f, 16f, s_text, true, TextAlignmentOptions.Right);
-            var stage = Text("Stage", layout, font, "스테이지 01", 24f, 10f, 220f, 20f, 10f, s_muted);
+            // Top bar (design/screens.md): options button on the left, stage label in the middle, coins on the right.
+            var options = Button("OptionsButton", layout, panel, 24f, 12f, 56f, 32f, Color.white);
+            Text("Label", options.transform, font, "옵션", 0f, 0f, 56f, 32f, 12f, s_text, true, TextAlignmentOptions.Center);
+            Text("Heading", layout, font, "플레이", 24f, 46f, 160f, 36f, 24f, s_primary, true);
+            var coins = Text("Coins", layout, font, "코인 10", 196f, 14f, 140f, 28f, 16f, s_text, true, TextAlignmentOptions.Right);
+            var stage = Text("Stage", layout, font, "스테이지 01", 96f, 14f, 168f, 28f, 10f, s_muted, false, TextAlignmentOptions.Center);
             var progress = Text("Progress", layout, font, "문제 01 / 10", 24f, 70f, 120f, 24f, 12f, s_muted);
             var track = Rect("TimerTrack", layout, 24f, 100f, 312f, 4f);
             var trackImage = track.gameObject.AddComponent<Image>();
@@ -54,7 +57,7 @@ public static partial class PlayPagePrefabBuilder
             trackImage.raycastTarget = false;
             var fill = Rect("TimerFill", track, 0f, 0f, 312f, 4f).gameObject.AddComponent<Image>();
             fill.sprite = timer;
-            fill.color = s_text;
+            fill.color = s_primary;
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
             fill.fillOrigin = (int)Image.OriginHorizontal.Left;
@@ -62,8 +65,8 @@ public static partial class PlayPagePrefabBuilder
             fill.raycastTarget = false;
 
             Text("QuestionLabel", layout, font, "문제", 24f, 130f, 312f, 22f, 12f, s_muted, true);
-            var bookmark = Button("BookmarkButton", layout, panel, 264f, 120f, 72f, 44f, Color.white, false);
-            var bookmarkLabel = Text("Label", bookmark.transform, font, "북마크", 0f, 0f, 72f, 44f, 12f, s_primary, true, TextAlignmentOptions.Center);
+            var bookmark = Button("BookmarkButton", layout, panel, 285.6f, 126.6f, 50.4f, 30.8f, Color.white, false);
+            var bookmarkLabel = Text("Label", bookmark.transform, font, "북마크", 0f, 0f, 50.4f, 30.8f, 10f, s_primary, true, TextAlignmentOptions.Center);
             var question = Text("Question", layout, font, "대한민국의 국기 이름은 무엇일까요?", 24f, 160f, 312f, 68f, 22f, s_text, true, TextAlignmentOptions.TopLeft);
             question.enableAutoSizing = true;
             question.fontSizeMin = 15f * UiScale;
@@ -140,6 +143,7 @@ public static partial class PlayPagePrefabBuilder
             Set(serialized, "_stageText", stage);
             Set(serialized, "_progressText", progress);
             Set(serialized, "_coinText", coins);
+            Set(serialized, "_optionsButton", options);
             Set(serialized, "_timerFill", fill);
             Set(serialized, "_questionText", question);
             Set(serialized, "_answerSprite", panel);

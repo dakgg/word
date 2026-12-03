@@ -69,6 +69,8 @@ public class PlayPage : PageView, IViewRemovedListener
     [SerializeField]
     private TMP_Text _feedbackDetail;
     [SerializeField]
+    private UIButton _optionsButton;
+    [SerializeField]
     private UIButton _nextButton;
     [SerializeField]
     private TMP_Text _nextButtonText;
@@ -83,6 +85,7 @@ public class PlayPage : PageView, IViewRemovedListener
 
     private GameManager _game;
     private ViewRequest<bool> _retryRequest;
+    private ViewRequest<bool> _optionsRequest;
     private Rect _lastSafeArea;
     private Vector2Int _lastScreenSize;
     private bool _hintAdAvailable;
@@ -110,6 +113,7 @@ public class PlayPage : PageView, IViewRemovedListener
         _hintAdButton.AddButtonEvent(RequestHintAd);
         _bookmarkButton.AddButtonEvent(ToggleBookmark);
         _nextButton.AddButtonEvent(ContinueToNextQuestion);
+        _optionsButton.AddButtonEvent(OpenOptions);
         _helpPanel.SetActive(false);
         _hintAdButton.interactable = false;
         UpdateLayout();
@@ -177,6 +181,7 @@ public class PlayPage : PageView, IViewRemovedListener
         _stageText.text = _game.IsBookmarkReview ? "북마크 다시 풀기" : $"스테이지 {StageId:00}";
         _progressText.text = $"문제 {QuestionIndex + 1:00} / {QuestionCount:00}";
         _questionText.text = CurrentQuestion.Question;
+        _optionsButton.interactable = true;
         ShowCoins();
         ShowBookmark();
         _helpPanel.SetActive(false);
@@ -254,6 +259,7 @@ public class PlayPage : PageView, IViewRemovedListener
         _feedbackDetail.text = success ? GetExplanation()
             : timedOut ? $"제한 시간 {GameManager.QuestionDuration:0}초가 지났어요." : "선택한 답이 정답과 달라요.";
         _feedbackHeading.color = _feedbackTitle.color = _feedbackDetail.color = color;
+        _optionsButton.interactable = false;
         _nextButton.gameObject.SetActive(success);
         if (success)
         {
@@ -300,6 +306,37 @@ public class PlayPage : PageView, IViewRemovedListener
         {
             _nextButton.interactable = false;
             _game.ContinueAfterSuccess();
+        }
+    }
+
+    public void OpenOptions()
+    {
+        if (_game == null || (State != PlayPageState.Question && State != PlayPageState.Hint) || _game.IsTimerPaused
+            || !IsViewActive || !IsViewFocused || (_optionsRequest != null && !_optionsRequest.IsCompleted))
+        {
+            return;
+        }
+
+        _game.SetPaused(true);
+        _optionsRequest = ViewRequest<bool>.Open<OptionModal>(modal => modal.Show());
+        _optionsRequest.OnDone += OnOptionsClosed;
+    }
+
+    private void OnOptionsClosed(object sender, EventArgs args)
+    {
+        var request = _optionsRequest;
+        _optionsRequest = null;
+        request.OnDone -= OnOptionsClosed;
+        if (_game == null)
+        {
+            return;
+        }
+
+        _game.SetPaused(false);
+        // 계속하기 resumes the same question; 나가기 (and nothing else) leaves for the stage list.
+        if (request.TryGetResult(out var leave) && leave && IsViewActive)
+        {
+            ReturnToStages();
         }
     }
 
@@ -400,6 +437,7 @@ public class PlayPage : PageView, IViewRemovedListener
     public void OnViewRemoved()
     {
         ReleaseRetryRequest();
+        ReleaseOptionsRequest();
         if (_game != null)
         {
             _game.StopStage();
@@ -408,6 +446,15 @@ public class PlayPage : PageView, IViewRemovedListener
         Unsubscribe();
         _helpPanel.SetActive(false);
         _hintText.text = string.Empty;
+    }
+
+    private void ReleaseOptionsRequest()
+    {
+        if (_optionsRequest != null)
+        {
+            _optionsRequest.OnDone -= OnOptionsClosed;
+            _optionsRequest = null;
+        }
     }
 
     private void ReleaseRetryRequest()
@@ -437,6 +484,7 @@ public class PlayPage : PageView, IViewRemovedListener
     private void OnDestroy()
     {
         ReleaseRetryRequest();
+        ReleaseOptionsRequest();
         if (_game != null)
         {
             _game.StopStage();
