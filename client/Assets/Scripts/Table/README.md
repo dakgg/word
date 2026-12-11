@@ -30,7 +30,7 @@ var answers = question.Answers;
 var stage = data.Questions.SubDictionary[question.Stage];
 ```
 
-`Assets/Data/base.csv`의 `id,stage,order`와 `Assets/Data/ko/base.csv`의 `id,question,answer,hint,explanation`을 병합합니다. `explanation`(해설)은 선택 컬럼이라 없거나 비어 있으면 빈 문자열입니다. `_support_.txt`는 `TableLoader.GetSupportedLanguages(directory)`로 읽습니다. 언어를 생략하면 공통 CSV만 읽습니다.
+`Assets/Data/base.csv`의 `id,stage,order`와 `Assets/Data/ko/base.csv`의 `id,question,answer,hint,explanation`을 병합합니다. `explanation`(해설)은 선택 컬럼이라 없거나 비어 있으면 빈 문자열입니다. `support.txt`는 `TableLoader.GetSupportedLanguages(directory)`로 읽습니다. 언어를 생략하면 공통 CSV만 읽습니다.
 
 플레이어 빌드의 `Assets/Data`는 일반 파일 경로로 접근할 수 없습니다. Inspector 참조나 Addressables 등으로 얻은 `TextAsset`을 전달합니다. 언어 폴더를 재귀적으로 섞어서 전달하지 말고 공통/선택 언어 목록을 각각 전달합니다.
 
@@ -45,17 +45,19 @@ TableData.SetTableData(data);
 
 ## 타이틀씬 초기 로드
 
-빌드 씬 순서는 `LogoScene → TitleScene → GameScene`입니다. 기존 로고의 5초 노출 후 타이틀로 이동하고, `TitlePage`가 `Application.systemLanguage` 기준으로 테이블을 비동기 로드합니다. 현재 클라이언트의 임시 언어 정책은 한국어 `ko`, 영어 `en`, 일본어 `jp`, 그 외 언어는 `en`입니다. 지원 여부는 기존 `_support_.txt`를 기준으로 검사하며 선택 언어와 영어가 모두 없으면 로드를 실패 처리합니다.
+빌드 씬 순서는 `LogoScene → TitleScene → GameScene`입니다. 기존 로고의 5초 노출 후 타이틀로 이동하고, `TitlePage`가 `Application.systemLanguage` 기준으로 테이블을 비동기 로드합니다. 현재 클라이언트의 임시 언어 정책은 한국어 `ko`, 영어 `en`, 일본어 `jp`, 그 외 언어는 `en`입니다. 지원 여부는 기존 `support.txt`를 기준으로 검사하며 선택 언어와 영어가 모두 없으면 로드를 실패 처리합니다.
 
 `TableRuntimeLoader.LoadAsync`는 Addressables로 지원 언어 목록과 공통/선택 언어 CSV를 읽습니다. `TableLoader.LoadAsync`는 메인 스레드에서 TextAsset 내용을 복사하고 CSV 병합·역직렬화를 백그라운드에서 수행합니다. 로드가 성공한 뒤에만 타이틀이 `TableData.Current`를 설정합니다. 씬을 벗어나면 결과 게시를 취소하고 Addressables 핸들을 해제합니다. 기존 동기 API도 유지합니다.
 
 타이틀의 `IsLoading`, `IsLoaded`, `Language`, `LoadException`으로 로딩 결과를 확인합니다. 로딩 중에는 시작 버튼을 비활성화하며, 완료 후 시작 버튼으로 게임씬에 진입합니다. 실패 시 타이틀에 머무르며 재시도 버튼을 표시합니다. 언어 정책·시각 구성·시작/재시도 버튼은 기획의 미정 항목에 대한 현재 구현 기본값이며, Firebase와 광고 초기화는 아직 포함하지 않습니다.
 
+**테이블 배포 정책: SheetLoader가 내보낸 평문 CSV를 그대로 프로젝트에 넣어 빌드에 포함합니다. CDN은 쓰지 않습니다.** `SheetLoader/run.sh`의 출력 폴더는 `env/sheet.json`의 `output`(`../client/Assets/Data`)입니다. SheetLoader 저장소의 `SheetEncryptor`(`.dat` 암호화)와 `SheetUploader`(S3/Azure/R2 업로드)는 이 프로젝트에서 사용하지 않습니다. `Tables` 그룹은 `Local.BuildPath`/`Local.LoadPath`를 유지하고, 원격 카탈로그(`BuildRemoteCatalog`)는 끈 상태로 둡니다.
+
 Addressables의 `Tables` 그룹은 다음 항목을 포함합니다. 추가 CSV나 언어를 내보내면 해당 에셋도 같은 기준으로 등록합니다. CSV 원본은 `Assets/Data`에 유지하며 플레이어에서 파일 경로로 직접 읽지 않습니다.
 
 | 에셋 | 주소/라벨 |
 | --- | --- |
-| `_support_.txt` | 주소 `Tables/SupportedLanguages` |
+| `support.txt` | 주소 `Tables/SupportedLanguages` |
 | 공통 CSV | 라벨 `Tables.Common` |
 | 언어별 CSV | 라벨 `Tables.ko`, `Tables.en`, `Tables.jp` |
 

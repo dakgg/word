@@ -232,7 +232,7 @@ public class TableLoaderTests
         {
             File.WriteAllText(Path.Combine(dir, "base.csv"), "id,stage\n1,1");
             File.WriteAllText(Path.Combine(dir, "ko/base.csv"), "id,question,answer,hint\n1,질문,정답,힌트");
-            File.WriteAllText(Path.Combine(dir, "_support_.txt"), "[\"ko\"]");
+            File.WriteAllText(Path.Combine(dir, "support.txt"), "[\"ko\"]");
             Assert.That(TableLoader.LoadDirectory(dir, "ko").Questions.Get(1).Question, Is.EqualTo("질문"));
             Assert.That(TableLoader.GetSupportedLanguages(dir), Is.EqualTo(new[] { "ko" }));
             Assert.Throws<ArgumentException>(() => TableLoader.LoadDirectory(dir, "../ko"));

@@ -53,7 +53,7 @@ public static class TableLoader
     }
 
     public static string[] GetSupportedLanguages(string directory) =>
-        JsonConvert.DeserializeObject<string[]>(File.ReadAllText(Path.Combine(directory, "_support_.txt")));
+        JsonConvert.DeserializeObject<string[]>(File.ReadAllText(Path.Combine(directory, "support.txt")));
 
     private static Dictionary<string, string> ReadDirectory(string directory)
     {
