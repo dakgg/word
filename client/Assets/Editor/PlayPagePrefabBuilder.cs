@@ -30,6 +30,10 @@ public static partial class PlayPagePrefabBuilder
         var failure = ImportSprite("play-failure-panel@3x.png", new Vector4(36f, 36f, 36f, 36f));
         var timer = ImportSprite("play-timer-fill@3x.png", Vector4.zero);
         var bookmarkSaved = ImportSprite("confirm-panel@3x.png", new Vector4(48f, 48f, 48f, 48f));
+        var heartSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDirectory + "icon-heart@3x.png");
+        var optionsSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDirectory + "icon-options@3x.png");
+        var bookmarkOutline = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDirectory + "icon-bookmark@3x.png");
+        var bookmarkFilled = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDirectory + "icon-bookmark-filled@3x.png");
         var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Graphic/UI/Fonts/NotoSansKR-Regular SDF.asset");
         PrepareFont(font);
         var root = new GameObject("PlayPage", typeof(RectTransform), typeof(Image));
@@ -45,9 +49,18 @@ public static partial class PlayPagePrefabBuilder
 
             // Top bar (design/screens.md): options button on the left, stage label in the middle, coins on the right.
             var options = Button("OptionsButton", layout, panel, 24f, 12f, 56f, 32f, Color.white);
-            Text("Label", options.transform, font, "옵션", 0f, 0f, 56f, 32f, 12f, s_text, true, TextAlignmentOptions.Center);
+            Icon(options.transform, optionsSprite, 22f, s_text);
             Text("Heading", layout, font, "플레이", 24f, 46f, 160f, 36f, 24f, s_primary, true);
-            var coins = Text("Coins", layout, font, "코인 10", 196f, 14f, 140f, 28f, 16f, s_text, true, TextAlignmentOptions.Right);
+            var coins = Text("Coins", layout, font, UserData.StartingCoins.ToString(), 336f, 28f, 0f, 28f, 16f,
+                s_text, true, TextAlignmentOptions.Right);
+            coins.rectTransform.pivot = new Vector2(1f, 0.5f);
+            coins.textWrappingMode = TextWrappingModes.NoWrap;
+            coins.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, coins.preferredWidth);
+            coins.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var heartIcon = Icon(coins.transform, heartSprite, 20f, Color.white).rectTransform;
+            heartIcon.anchorMin = heartIcon.anchorMax = new Vector2(0f, 0.5f);
+            heartIcon.pivot = new Vector2(1f, 0.5f);
+            heartIcon.anchoredPosition = new Vector2(-5f * UiScale, 0f);
             var stage = Text("Stage", layout, font, "스테이지 01", 96f, 14f, 168f, 28f, 10f, s_muted, false, TextAlignmentOptions.Center);
             var progress = Text("Progress", layout, font, "문제 01 / 10", 24f, 70f, 120f, 24f, 12f, s_muted);
             var track = Rect("TimerTrack", layout, 24f, 100f, 312f, 4f);
@@ -66,7 +79,7 @@ public static partial class PlayPagePrefabBuilder
 
             Text("QuestionLabel", layout, font, "문제", 24f, 130f, 312f, 22f, 12f, s_muted, true);
             var bookmark = Button("BookmarkButton", layout, panel, 285.6f, 126.6f, 50.4f, 30.8f, Color.white, false);
-            var bookmarkLabel = Text("Label", bookmark.transform, font, "북마크", 0f, 0f, 50.4f, 30.8f, 10f, s_primary, true, TextAlignmentOptions.Center);
+            var bookmarkIcon = Icon(bookmark.transform, bookmarkOutline, 22f, s_primary);
             var question = Text("Question", layout, font, "대한민국의 국기 이름은 무엇일까요?", 24f, 160f, 312f, 68f, 22f, s_text, true, TextAlignmentOptions.TopLeft);
             question.enableAutoSizing = true;
             question.fontSizeMin = 15f * UiScale;
@@ -150,7 +163,9 @@ public static partial class PlayPagePrefabBuilder
             Set(serialized, "_successSprite", success);
             Set(serialized, "_failureSprite", failure);
             Set(serialized, "_bookmarkButton", bookmark);
-            Set(serialized, "_bookmarkText", bookmarkLabel);
+            Set(serialized, "_bookmarkIcon", bookmarkIcon);
+            Set(serialized, "_bookmarkOutlineSprite", bookmarkOutline);
+            Set(serialized, "_bookmarkFilledSprite", bookmarkFilled);
             Set(serialized, "_bookmarkSavedSprite", bookmarkSaved);
             Set(serialized, "_hintOffer", offer.gameObject);
             Set(serialized, "_hintAdButton", adButton);
@@ -256,6 +271,19 @@ public static partial class PlayPagePrefabBuilder
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+
+    private static Image Icon(Transform parent, Sprite sprite, float size, Color color)
+    {
+        var rect = Rect("Icon", parent, 0f, 0f, size, size);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        var image = rect.gameObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.color = color;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        return image;
     }
 
     private static TMP_Text Text(string name, Transform parent, TMP_FontAsset font, string value,

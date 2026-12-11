@@ -73,7 +73,7 @@ public class PlayPageTests
         Assert.That(answers.Select(button => button.GetComponentInChildren<TMP_Text>().text),
             Is.EquivalentTo(_play.CurrentQuestion.Answers));
         Assert.That(GameManager.Instance.RemainingSeconds, Is.InRange(14f, 15f));
-        Assert.That(FindText("Coins").text, Is.EqualTo("코인 10"));
+        Assert.That(FindText("Coins").text, Is.EqualTo("10"));
         Assert.That(_play.transform.Find("SafeArea/PlayLayout/RemainingTime"), Is.Null);
         var layout = (RectTransform)_play.transform.Find("SafeArea/PlayLayout");
         var offer = (RectTransform)layout.Find("HintOffer");
@@ -148,7 +148,7 @@ public class PlayPageTests
         Assert.That(_play.State, Is.EqualTo(PlayPageState.Failure));
         Assert.That(GameManager.Instance.RemainingSeconds, Is.Zero);
         Assert.That(_play.transform.Find("SafeArea/PlayLayout/RemainingTime"), Is.Null);
-        Assert.That(FindText("Coins").text, Is.EqualTo("코인 10"));
+        Assert.That(FindText("Coins").text, Is.EqualTo("10"));
         Assert.That(FindText("FeedbackPanel/Title").text, Is.EqualTo("시간이 끝났어요!"));
         Assert.That(FindText("FeedbackPanel/Detail").text, Is.EqualTo("제한 시간 15초가 지났어요."));
         Assert.That(_play.IsHintVisible, Is.False);
@@ -242,16 +242,19 @@ public class PlayPageTests
     }
 
     [UnityTest]
-    public IEnumerator BookmarkToggleUpdatesLabelAndCountWithoutResettingTimer()
+    public IEnumerator BookmarkToggleUpdatesIconAndCountWithoutResettingTimer()
     {
         var game = GameManager.Instance;
         var questionId = _play.CurrentQuestion.Id;
         var remaining = game.RemainingSeconds;
         var bookmark = _play.transform.Find("SafeArea/PlayLayout/BookmarkButton").GetComponent<UIButton>();
+        var icon = bookmark.transform.Find("Icon").GetComponent<Image>();
+        Assert.That(icon.sprite.name, Is.EqualTo("icon-bookmark@3x"));
+        Assert.That(icon.raycastTarget, Is.False);
         bookmark.Click();
         Assert.That(game.IsBookmarked(questionId), Is.True);
         Assert.That(game.BookmarkCount, Is.EqualTo(1));
-        Assert.That(FindText("BookmarkButton/Label").text, Is.EqualTo("저장됨"));
+        Assert.That(icon.sprite.name, Is.EqualTo("icon-bookmark-filled@3x"));
         Assert.That(game.RemainingSeconds, Is.EqualTo(remaining));
         yield return new WaitForSecondsRealtime(0.2f);
         Capture("word-play-bookmarked.png");
@@ -259,7 +262,7 @@ public class PlayPageTests
         bookmark.Click();
         Assert.That(game.IsBookmarked(questionId), Is.False);
         Assert.That(game.BookmarkCount, Is.Zero);
-        Assert.That(FindText("BookmarkButton/Label").text, Is.EqualTo("북마크"));
+        Assert.That(icon.sprite.name, Is.EqualTo("icon-bookmark@3x"));
         _play.ReturnToStages();
         yield return null;
         var button = _stages.transform.Find("SafeArea/StagesLayout/BookmarkReplayButton").GetComponent<UIButton>();
@@ -427,7 +430,7 @@ public class PlayPageTests
         modal.transform.Find("SafeArea/ModalLayout/Panel/YesButton").GetComponent<UIButton>().Click();
         yield return new WaitForSecondsRealtime(0.3f);
         Assert.That(game.UserData.Coins, Is.EqualTo(4));
-        Assert.That(FindText("Coins").text, Is.EqualTo("코인 4"));
+        Assert.That(FindText("Coins").text, Is.EqualTo("4"));
         var restored = new UserDataStore(_userDataKey);
         restored.Load();
         Assert.That(restored.Data.Coins, Is.EqualTo(4));
@@ -495,7 +498,12 @@ public class PlayPageTests
         var options = (RectTransform)layout.Find("OptionsButton");
         var coins = (RectTransform)layout.Find("Coins");
         Assert.That(options.GetComponent<UIButton>(), Is.Not.Null);
-        Assert.That(FindText("OptionsButton/Label").text, Is.EqualTo("옵션"));
+        var optionsIcon = options.Find("Icon").GetComponent<Image>();
+        Assert.That(optionsIcon.sprite.name, Is.EqualTo("icon-options@3x"));
+        Assert.That(optionsIcon.raycastTarget, Is.False);
+        var heartIcon = coins.Find("Icon").GetComponent<Image>();
+        Assert.That(heartIcon.sprite.name, Is.EqualTo("icon-heart@3x"));
+        Assert.That(heartIcon.raycastTarget, Is.False);
         Assert.That(options.anchoredPosition.x, Is.LessThan(coins.anchoredPosition.x));
         Assert.That(FindText("Coins").alignment, Is.EqualTo(TextAlignmentOptions.Right));
         Assert.That(layout.Find("TimerTrack/TimerFill").GetComponent<Image>().color, Is.EqualTo((Color)new Color32(37, 99, 235, 255)));

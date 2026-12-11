@@ -49,7 +49,11 @@ public class PlayPage : PageView, IViewRemovedListener
     [SerializeField]
     private UIButton _bookmarkButton;
     [SerializeField]
-    private TMP_Text _bookmarkText;
+    private Image _bookmarkIcon;
+    [SerializeField]
+    private Sprite _bookmarkOutlineSprite;
+    [SerializeField]
+    private Sprite _bookmarkFilledSprite;
     [SerializeField]
     private Sprite _bookmarkSavedSprite;
     [SerializeField]
@@ -89,6 +93,7 @@ public class PlayPage : PageView, IViewRemovedListener
     private Rect _lastSafeArea;
     private Vector2Int _lastScreenSize;
     private bool _hintAdAvailable;
+    private static readonly Color s_primary = new Color32(37, 99, 235, 255);
     private static readonly Color s_text = new Color32(28, 28, 30, 255);
     private static readonly Color s_success = new Color32(24, 114, 61, 255);
     private static readonly Color s_failure = new Color32(180, 35, 24, 255);
@@ -228,14 +233,14 @@ public class PlayPage : PageView, IViewRemovedListener
         var bookmarked = _game != null && CurrentQuestion != null && _game.IsBookmarked(CurrentQuestion.Id);
         _bookmarkButton.image.sprite = bookmarked ? _bookmarkSavedSprite : _answerSprite;
         _bookmarkButton.image.pixelsPerUnitMultiplier = bookmarked ? 16f / 12f : 1f;
-        _bookmarkButton.image.color = bookmarked ? new Color32(37, 99, 235, 255) : Color.white;
-        _bookmarkText.text = bookmarked ? "저장됨" : "북마크";
-        _bookmarkText.color = bookmarked ? Color.white : new Color32(37, 99, 235, 255);
+        _bookmarkButton.image.color = bookmarked ? s_primary : Color.white;
+        _bookmarkIcon.sprite = bookmarked ? _bookmarkFilledSprite : _bookmarkOutlineSprite;
+        _bookmarkIcon.color = bookmarked ? Color.white : s_primary;
     }
 
     private void ShowCoins()
     {
-        _coinText.text = $"코인 {_game.UserData.Coins}";
+        _coinText.text = _game.UserData.Coins.ToString();
     }
 
     private void ShowTime(float seconds, float totalSeconds)
