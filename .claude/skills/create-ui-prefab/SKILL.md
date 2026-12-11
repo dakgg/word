@@ -5,11 +5,11 @@ description: Unity 클라이언트(client/)에서 새 Page 또는 Modal UI 프�
 
 # Page / Modal 프리팹 생성
 
-구조 규칙은 `client/CLAUDE.md`의 "Page·Modal 프리팹 구조"가 기준입니다. 이 skill은 만드는 절차만 다룹니다. 규칙을 여기에 복사하지 않습니다.
+구조 규칙은 `client/AGENTS.md`의 "Page·Modal 프리팹 구조"가 기준입니다. 이 skill은 만드는 절차만 다룹니다. 규칙을 여기에 복사하지 않습니다.
 
 ## 절차
 
-1. **규칙 확인**: `client/CLAUDE.md`를 읽고 `루트 > Background, SafeArea(SafeArea.cs) > Layout` 구조를 확인합니다.
+1. **규칙 확인**: `client/AGENTS.md`를 읽고 `루트 > Background, SafeArea(SafeArea.cs) > Layout` 구조를 확인합니다.
 2. **스크립트 작성**: `client/Assets/Scripts/Scene/`에 `PageView`(Page) 또는 `ModalView`(Modal)를 상속하는 클래스를 만듭니다. `GamePage.cs`, `ConfirmModal.cs`를 참고합니다. 안전 영역 처리는 스크립트에 넣지 않고 `SafeArea.cs`에 맡깁니다.
 3. **빌더 추가**: `client/Assets/Editor/PlayPagePrefabBuilder.Design.cs`에 `Build<Name>` 메서드를 추가합니다. `BuildConfirmModal`을 본보기로 삼습니다.
    - 루트 생성: `PageRoot("<Name>")`
