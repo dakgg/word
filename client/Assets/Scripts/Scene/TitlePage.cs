@@ -5,20 +5,26 @@ using Dakgg.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 [ViewLoad("TitlePage")]
 public class TitlePage : PageView
 {
+    private const float LoadingSweepSeconds = 1.15f;
+
     [SerializeField]
     private TMP_Text _statusText;
     [SerializeField]
     private UIButton _startButton;
     [SerializeField]
     private UIButton _retryButton;
+    [SerializeField]
+    private RectTransform _loadingTrack;
+    [SerializeField]
+    private RectTransform _loadingSegment;
 
     private CancellationTokenSource _loadCancellation;
     private bool _isEnteringGame;
+    private float _loadingStartedAt;
 
     public bool IsLoading
     {
@@ -48,6 +54,23 @@ public class TitlePage : PageView
         RetryLoad();
     }
 
+    private void Update()
+    {
+        if (!IsLoading)
+        {
+            return;
+        }
+
+        var anchorMin = _loadingSegment.anchorMin;
+        var anchorMax = _loadingSegment.anchorMax;
+        var width = anchorMax.x - anchorMin.x;
+        var sweep = Mathf.PingPong((Time.unscaledTime - _loadingStartedAt) / LoadingSweepSeconds, 1f);
+        anchorMin.x = sweep * (1f - width);
+        anchorMax.x = anchorMin.x + width;
+        _loadingSegment.anchorMin = anchorMin;
+        _loadingSegment.anchorMax = anchorMax;
+    }
+
     public void RetryLoad()
     {
         if (IsLoading || IsLoaded)
@@ -67,7 +90,10 @@ public class TitlePage : PageView
         LoadException = null;
         TableData.SetTableData(null);
         _startButton.interactable = false;
+        _startButton.gameObject.SetActive(false);
         _retryButton.gameObject.SetActive(false);
+        _loadingStartedAt = Time.unscaledTime;
+        _loadingTrack.gameObject.SetActive(true);
         _statusText.text = "Loading tables…";
         try
         {
@@ -77,7 +103,9 @@ public class TitlePage : PageView
             Language = result.Language;
             IsLoaded = true;
             _statusText.text = "Ready";
+            _loadingTrack.gameObject.SetActive(false);
             _startButton.interactable = true;
+            _startButton.gameObject.SetActive(true);
         }
         catch (OperationCanceledException)
         {
@@ -89,6 +117,7 @@ public class TitlePage : PageView
             {
                 LoadException = exception;
                 _statusText.text = "Unable to load tables. Please retry.";
+                _loadingTrack.gameObject.SetActive(false);
                 _retryButton.gameObject.SetActive(true);
                 Debug.LogWarning($"Title table loading failed: {exception}");
             }
