@@ -15,6 +15,7 @@ public enum GamePlayState
 public class GameManager : MonoBehaviour
 {
     public const float QuestionDuration = 15f;
+    public const int StageStartCost = 1;
     public const int RetryCost = 1;
 
     private static GameManager s_instance;
@@ -74,6 +75,7 @@ public class GameManager : MonoBehaviour
     {
         get; private set;
     }
+    public bool CanStartStage => UserData.Coins >= StageStartCost;
     public bool CanRetry => UserData.Coins >= RetryCost;
     public bool IsTimerPaused => _hintAdPending || _paused;
     public bool IsBookmarkReview
@@ -153,17 +155,25 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void StartStage(int stageId)
+    internal bool TryStartStage(int stageId, bool adCompleted)
     {
         var stages = TableData.Current?.Questions?.SubDictionary;
-        if (stages == null || !stages.TryGetValue(stageId, out var questions) || questions.Count == 0)
+        if ((!adCompleted && !CanStartStage) || stages == null
+            || !stages.TryGetValue(stageId, out var questions) || questions.Count == 0)
         {
-            throw new ArgumentException($"Stage {stageId} has no questions.", nameof(stageId));
+            return false;
+        }
+
+        if (!adCompleted)
+        {
+            UserData.Coins -= StageStartCost;
+            SaveUserData();
         }
 
         BeginQuestions(stageId, questions
             .OrderBy(question => question.Order > 0 ? question.Order : question.Id)
             .ThenBy(question => question.Id), false);
+        return true;
     }
 
     public bool IsBookmarked(int questionId) => UserData.BookmarkedQuestionIndices.Contains(questionId);

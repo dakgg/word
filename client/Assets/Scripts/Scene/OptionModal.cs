@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Play options window. Result: true = leave the stage, false = keep playing.</summary>
+/// <summary>Sound options. The result is true when the player chooses to leave a stage.</summary>
 [ViewLoad("OptionModal")]
 public class OptionModal : ModalView, IViewResult<bool>, IViewBackButtonListener
 {
@@ -19,6 +19,10 @@ public class OptionModal : ModalView, IViewResult<bool>, IViewBackButtonListener
     [SerializeField]
     private UIButton _leaveButton;
     [SerializeField]
+    private GameObject _playBody;
+    [SerializeField]
+    private UIButton _closeButton;
+    [SerializeField]
     private UIAnimation _openAnimation;
     [SerializeField]
     private AnimationClip _closeClip;
@@ -30,15 +34,25 @@ public class OptionModal : ModalView, IViewResult<bool>, IViewBackButtonListener
         _soundButton.AddButtonEvent(ToggleSound);
         _resumeButton.AddButtonEvent(() => Respond(false));
         _leaveButton.AddButtonEvent(() => Respond(true));
+        _closeButton.AddButtonEvent(() => Respond(false));
     }
 
-    public void Show()
+    public void Show() => ShowOptions(true);
+
+    public void ShowForStages() => ShowOptions(false);
+
+    private void ShowOptions(bool isPlaying)
     {
         _isClosing = false;
         RefreshSound();
         _soundButton.interactable = true;
-        _resumeButton.interactable = true;
-        _leaveButton.interactable = true;
+        _playBody.SetActive(isPlaying);
+        _resumeButton.gameObject.SetActive(isPlaying);
+        _leaveButton.gameObject.SetActive(isPlaying);
+        _closeButton.gameObject.SetActive(!isPlaying);
+        _resumeButton.interactable = isPlaying;
+        _leaveButton.interactable = isPlaying;
+        _closeButton.interactable = !isPlaying;
         _openAnimation.ShowAnimation();
     }
 
@@ -69,6 +83,7 @@ public class OptionModal : ModalView, IViewResult<bool>, IViewBackButtonListener
             _soundButton.interactable = false;
             _resumeButton.interactable = false;
             _leaveButton.interactable = false;
+            _closeButton.interactable = false;
             StartCoroutine(Close(leave));
         }
     }

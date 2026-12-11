@@ -30,8 +30,6 @@ public static partial class PlayPagePrefabBuilder
         var failure = ImportSprite("play-failure-panel@3x.png", new Vector4(36f, 36f, 36f, 36f));
         var timer = ImportSprite("play-timer-fill@3x.png", Vector4.zero);
         var bookmarkSaved = ImportSprite("confirm-panel@3x.png", new Vector4(48f, 48f, 48f, 48f));
-        var heartSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDirectory + "icon-heart@3x.png");
-        var optionsSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDirectory + "icon-options@3x.png");
         var bookmarkOutline = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDirectory + "icon-bookmark@3x.png");
         var bookmarkFilled = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDirectory + "icon-bookmark-filled@3x.png");
         var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Graphic/UI/Fonts/NotoSansKR-Regular SDF.asset");
@@ -48,19 +46,9 @@ public static partial class PlayPagePrefabBuilder
             Stretch(layout);
 
             // Top bar (design/screens.md): options button on the left, stage label in the middle, coins on the right.
-            var options = Button("OptionsButton", layout, panel, 24f, 12f, 56f, 32f, Color.white);
-            Icon(options.transform, optionsSprite, 22f, s_text);
+            var options = OptionsButton(layout, panel);
             Text("Heading", layout, font, "플레이", 24f, 46f, 160f, 36f, 24f, s_primary, true);
-            var coins = Text("Coins", layout, font, UserData.StartingCoins.ToString(), 336f, 28f, 0f, 28f, 16f,
-                s_text, true, TextAlignmentOptions.Right);
-            coins.rectTransform.pivot = new Vector2(1f, 0.5f);
-            coins.textWrappingMode = TextWrappingModes.NoWrap;
-            coins.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, coins.preferredWidth);
-            coins.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var heartIcon = Icon(coins.transform, heartSprite, 20f, Color.white).rectTransform;
-            heartIcon.anchorMin = heartIcon.anchorMax = new Vector2(0f, 0.5f);
-            heartIcon.pivot = new Vector2(1f, 0.5f);
-            heartIcon.anchoredPosition = new Vector2(-5f * UiScale, 0f);
+            var coins = CoinBalance(layout, font);
             var stage = Text("Stage", layout, font, "스테이지 01", 96f, 14f, 168f, 28f, 10f, s_muted, false, TextAlignmentOptions.Center);
             var progress = Text("Progress", layout, font, "문제 01 / 10", 24f, 70f, 120f, 24f, 12f, s_muted);
             var track = Rect("TimerTrack", layout, 24f, 100f, 312f, 4f);
@@ -237,7 +225,8 @@ public static partial class PlayPagePrefabBuilder
             + "광고 버튼을 누르면 힌트를 볼 수 있어요. 광고 보고 힌트 보기 힌트를 참고해 답을 골라 보세요. "
             + "문제 성공 실패 정답이에요! 시간이 끝났어요! 아쉬워요! 다음 문제로 넘어갑니다. "
             + "제한 시간 15초가 지났어요. 선택한 답이 정답과 달라요. 스테이지를 마쳤어요. 정답 오답 광고 영역 0123456789:/ "
-            + "북마크 저장됨 북마크한 문제 다시 풀기 나의 진행 스테이지 목록 완료 진행 중 시작 전 표시할 스테이지가 없습니다. 개 › Yes No 다시 풀까요?";
+            + "북마크 저장됨 북마크한 문제 다시 풀기 나의 진행 스테이지 목록 완료 진행 중 시작 전 표시할 스테이지가 없습니다. 개 › Yes No 다시 풀까요? "
+            + "광고를 보고 시작하시겠습니까? 코인이 없어요. 광고 시청을 완료하면 시작할 수 있어요. 광고를 완료하지 못했어요 광고를 이용할 수 없어요 잠시 후 다시 시도해 주세요. 닫기";
         var characters = new string(text.Where(character => !char.IsControl(character) && !font.HasCharacter(character))
             .Distinct().ToArray());
         if (characters.Length == 0)
@@ -271,6 +260,30 @@ public static partial class PlayPagePrefabBuilder
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+
+    private static UIButton OptionsButton(Transform parent, Sprite panel)
+    {
+        var button = Button("OptionsButton", parent, panel, 24f, 12f, 56f, 32f, Color.white);
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDirectory + "icon-options@3x.png");
+        Icon(button.transform, sprite, 22f, s_text);
+        return button;
+    }
+
+    private static TMP_Text CoinBalance(Transform parent, TMP_FontAsset font)
+    {
+        var coins = Text("Coins", parent, font, UserData.StartingCoins.ToString(), 336f, 28f, 0f, 28f, 16f,
+            s_text, true, TextAlignmentOptions.Right);
+        coins.rectTransform.pivot = new Vector2(1f, 0.5f);
+        coins.textWrappingMode = TextWrappingModes.NoWrap;
+        coins.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, coins.preferredWidth);
+        coins.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDirectory + "icon-heart@3x.png");
+        var icon = Icon(coins.transform, sprite, 20f, Color.white).rectTransform;
+        icon.anchorMin = icon.anchorMax = new Vector2(0f, 0.5f);
+        icon.pivot = new Vector2(1f, 0.5f);
+        icon.anchoredPosition = new Vector2(-5f * UiScale, 0f);
+        return coins;
     }
 
     private static Image Icon(Transform parent, Sprite sprite, float size, Color color)

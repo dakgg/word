@@ -94,7 +94,8 @@ public static partial class PlayPagePrefabBuilder
         try
         {
             var layout = DesignContent(root, "StagesLayout");
-            Text("Heading", layout, font, "스테이지", 24f, 35f, 312f, 36f, 24f, s_text, true);
+            var options = OptionsButton(layout, panel);
+            var coins = CoinBalance(layout, font);
             var progressPanel = Rect("ProgressPanel", layout, 24f, 88f, 312f, 88f);
             var progressImage = progressPanel.gameObject.AddComponent<Image>();
             progressImage.sprite = panel;
@@ -160,6 +161,8 @@ public static partial class PlayPagePrefabBuilder
             var page = root.AddComponent<GamePage>();
             var serialized = new SerializedObject(page);
             Set(serialized, "_stageScroller", scroller);
+            Set(serialized, "_optionsButton", options);
+            Set(serialized, "_coinText", coins);
             Set(serialized, "_progressText", progress);
             Set(serialized, "_progressFill", fill);
             Set(serialized, "_emptyState", empty.gameObject);
@@ -199,6 +202,10 @@ public static partial class PlayPagePrefabBuilder
             image.sprite = surface;
             image.type = Image.Type.Sliced;
             var title = Text("Title", dialog, font, "북마크 다시 풀기", 20f, 15f, 272f, 36f, 20f, s_text, true);
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 16f * UiScale;
+            title.fontSizeMax = 20f * UiScale;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
             var body = Text("Body", dialog, font, "북마크한 문제 12개를\n다시 풀까요?", 20f, 61f, 272f, 72f, 15f, s_text, false, TextAlignmentOptions.TopLeft);
             var no = Button("NoButton", dialog, panel, 20f, 152f, 128f, 48f, Color.white);
             var noLabel = Text("Label", no.transform, font, "No", 0f, 0f, 128f, 48f, 15f, s_muted, true, TextAlignmentOptions.Center);
@@ -259,12 +266,16 @@ public static partial class PlayPagePrefabBuilder
             pillImage.color = s_primary;
             pillImage.raycastTarget = false;
             var soundValue = Text("Value", pill, font, "켜짐", 0f, 0f, 64f, 24f, 13f, Color.white, true, TextAlignmentOptions.Center);
-            Text("Body", dialog, font, "플레이를 잠시 멈췄어요.\n나가면 처음부터 다시 풀어요.", 20f, 108f, 272f, 42f, 12f, s_muted, false, TextAlignmentOptions.TopLeft);
+            var playBody = Text("Body", dialog, font, "플레이를 잠시 멈췄어요.\n나가면 처음부터 다시 풀어요.", 20f, 108f, 272f, 42f, 12f, s_muted, false, TextAlignmentOptions.TopLeft);
             var resume = Button("ResumeButton", dialog, panel, 20f, 152f, 128f, 48f, Color.white);
             Text("Label", resume.transform, font, "계속하기", 0f, 0f, 128f, 48f, 15f, s_muted, true, TextAlignmentOptions.Center);
             var leave = Button("LeaveButton", dialog, surface, 164f, 152f, 128f, 48f, s_primary);
             leave.image.pixelsPerUnitMultiplier = 16f / 12f;
             Text("Label", leave.transform, font, "나가기", 0f, 0f, 128f, 48f, 15f, Color.white, true, TextAlignmentOptions.Center);
+            var close = Button("CloseButton", dialog, surface, 20f, 152f, 272f, 48f, s_primary);
+            close.image.pixelsPerUnitMultiplier = 16f / 12f;
+            Text("Label", close.transform, font, "닫기", 0f, 0f, 272f, 48f, 15f, Color.white, true, TextAlignmentOptions.Center);
+            close.gameObject.SetActive(false);
             var modal = root.AddComponent<OptionModal>();
             var serialized = new SerializedObject(modal);
             Set(serialized, "_soundButton", sound);
@@ -272,9 +283,11 @@ public static partial class PlayPagePrefabBuilder
             Set(serialized, "_soundPill", pillImage);
             Set(serialized, "_resumeButton", resume);
             Set(serialized, "_leaveButton", leave);
-            var entry = ModalEntry(root, out var close);
+            Set(serialized, "_playBody", playBody.gameObject);
+            Set(serialized, "_closeButton", close);
+            var entry = ModalEntry(root, out var closeClip);
             Set(serialized, "_openAnimation", entry);
-            Set(serialized, "_closeClip", close);
+            Set(serialized, "_closeClip", closeClip);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             PrefabUtility.SaveAsPrefabAsset(root, OptionModalPath);
             RegisterView(OptionModalPath, "OptionModal@View");

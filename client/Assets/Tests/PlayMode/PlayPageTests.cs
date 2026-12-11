@@ -73,7 +73,7 @@ public class PlayPageTests
         Assert.That(answers.Select(button => button.GetComponentInChildren<TMP_Text>().text),
             Is.EquivalentTo(_play.CurrentQuestion.Answers));
         Assert.That(GameManager.Instance.RemainingSeconds, Is.InRange(14f, 15f));
-        Assert.That(FindText("Coins").text, Is.EqualTo("10"));
+        Assert.That(FindText("Coins").text, Is.EqualTo("9"));
         Assert.That(_play.transform.Find("SafeArea/PlayLayout/RemainingTime"), Is.Null);
         var layout = (RectTransform)_play.transform.Find("SafeArea/PlayLayout");
         var offer = (RectTransform)layout.Find("HintOffer");
@@ -148,7 +148,7 @@ public class PlayPageTests
         Assert.That(_play.State, Is.EqualTo(PlayPageState.Failure));
         Assert.That(GameManager.Instance.RemainingSeconds, Is.Zero);
         Assert.That(_play.transform.Find("SafeArea/PlayLayout/RemainingTime"), Is.Null);
-        Assert.That(FindText("Coins").text, Is.EqualTo("10"));
+        Assert.That(FindText("Coins").text, Is.EqualTo("9"));
         Assert.That(FindText("FeedbackPanel/Title").text, Is.EqualTo("시간이 끝났어요!"));
         Assert.That(FindText("FeedbackPanel/Detail").text, Is.EqualTo("제한 시간 15초가 지났어요."));
         Assert.That(_play.IsHintVisible, Is.False);

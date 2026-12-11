@@ -150,10 +150,19 @@ public class PlayPage : PageView, IViewRemovedListener
         _safeArea.anchorMax = new Vector2(_lastSafeArea.xMax / Screen.width, _lastSafeArea.yMax / Screen.height);
     }
 
-    public void OpenStage(int stageId)
+    public void OpenStage(int stageId) => OpenStage(stageId, false);
+
+    internal void OpenStageAfterAd(int stageId) => OpenStage(stageId, true);
+
+    private void OpenStage(int stageId, bool adCompleted)
     {
         Subscribe();
-        _game.StartStage(stageId);
+        if (!_game.TryStartStage(stageId, adCompleted))
+        {
+            ReturnToStages();
+            return;
+        }
+
         UpdateLayout();
     }
 

@@ -40,8 +40,15 @@ public class ConfirmModal : ModalView, IViewResult<bool>, IViewBackButtonListene
         _yesLabel.text = yesText;
         _isClosing = false;
         _noButton.interactable = true;
+        _yesButton.gameObject.SetActive(true);
         _yesButton.interactable = yesEnabled;
         _openAnimation.ShowAnimation();
+    }
+
+    public void ShowNotice(string title, string body)
+    {
+        Show(title, body, false, "닫기");
+        _yesButton.gameObject.SetActive(false);
     }
 
     public void Respond(bool confirmed)

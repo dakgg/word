@@ -13,7 +13,7 @@ page.SetStages(stages);
 page.StageSelected += stage => Debug.Log($"Selected stage {stage.Id}");
 ```
 
-행 선택과 `ContinueStage()`는 같은 `StageSelected` 이벤트를 전달하며, `GamePage`가 `ViewRequest.Open<PlayPage>()`로 플레이 화면을 엽니다. 중복 선택은 열린 요청이 끝날 때까지 무시합니다. 목록으로 돌아오면 기존 스크롤 위치를 유지합니다.
+유효한 행 선택과 `ContinueStage()`는 같은 `StageSelected` 이벤트를 전달합니다. `GamePage`는 플레이 화면을 여는 데 성공한 뒤 코인 1개를 차감하고 저장합니다. 중복 선택은 진행 중인 요청이 끝날 때까지 무시합니다. 상단 하트 옆에는 실제 잔액을 표시하고, 목록에 돌아오면 잔액을 갱신하고 기존 스크롤 위치를 유지합니다. 톱니 아이콘은 소리 설정과 닫기 버튼을 표시합니다.
 
 ## 플레이 화면과 GameManager
 
@@ -39,6 +39,8 @@ page.StageSelected += stage => Debug.Log($"Selected stage {stage.Id}");
 - `BookmarkedQuestionIndices`: 북마크한 `QuestionTable.Id`의 `List<int>`. 초기값은 빈 목록입니다. 테이블에서 사라진 ID는 저장 데이터에는 보존하되 복습 목록과 개수에서는 제외합니다.
 
 `GameManager.Instance.UserData`로 접근합니다. 코인을 변경한 뒤에는 `GameManager.Instance.SaveUserData()`를 호출합니다. 정답·북마크 변경, 앱 일시정지·종료 시에는 자동 저장합니다. `PlayerPrefs.SetString`과 `PlayerPrefs.Save()`로 저장 내용을 반영합니다. 읽기·쓰기 실패는 경고 로그로 알리며, 읽기에 실패하면 기본값으로 시작합니다. 테스트는 별도의 PlayerPrefs 키를 사용하고 종료 시 해당 키만 삭제합니다.
+
+코인이 없을 때 스테이지를 선택하면 광고 시청 확인창을 엽니다. No를 누르면 목록에 머뭅니다. Yes를 누르면 `GamePage.RewardedStageRequested`에서 선택한 스테이지 ID와 완료 콜백을 전달합니다. 광고 제공자는 Unity 메인 스레드에서 시청을 완료했을 때 콜백에 `true`, 실패하거나 중도에 닫았을 때 `false`를 전달합니다. 완료 시 해당 스테이지를 한 번 시작하며 코인 잔액은 그대로입니다. 광고를 이용할 수 없거나 시청을 완료하지 못하면 안내창을 표시합니다.
 
 광고 SDK는 아직 연결하지 않았습니다. 힌트 내용은 프리팹에서도 비활성 상태이며, 광고 제안 패널만 표시합니다. 실제 광고가 준비되면 `SetHintAdAvailable(true)`를 호출하고 다음 연결 지점을 사용합니다.
 
